@@ -361,7 +361,7 @@ func _build_node(node: Dictionary) -> Dictionary:
 	# El color va ANTES del texto: PixelNumber solo lo aplica al construir los
 	# glifos (ver pixel_number.gd, _rebuild), asi que cambiarlo despues no pinta
 	# nada hasta el siguiente set_number.
-	cost.color = Palette.GOLD_XL
+	cost.color = Palette.MONEY
 	cost.scale_factor = NODE_COST_SCALE
 	cost.max_width = NODE_COST_MAX_W
 	view.add_child(cost)
@@ -462,7 +462,7 @@ func _build_bar() -> void:
 	add_child(UIKit.image("currency_piggy", Vector2(BANK_X, ROW_BANK),
 		Vector2(BANK_ART, BANK_ART)))
 	_bank = PixelNumber.new()
-	_bank.color = Palette.GOLD_XL
+	_bank.color = Palette.MONEY
 	_bank.scale_factor = BANK_SCALE
 	_bank.max_width = BANK_MAX_W
 	add_child(_bank)
@@ -473,7 +473,7 @@ func _build_bar() -> void:
 	add_child(UIKit.label_at("TE DARA", PRIZE_CENTER, Vector2(220, 30), 21,
 		Palette.CREAM_D, HORIZONTAL_ALIGNMENT_CENTER))
 	_coins = PixelNumber.new()
-	_coins.color = Palette.GOLD_XL
+	_coins.color = Palette.MONEY
 	_coins.scale_factor = PRIZE_SCALE
 	_coins.max_width = PRIZE_MAX_W
 	add_child(_coins)
@@ -785,7 +785,7 @@ func _paint_node(id: String) -> void:
 	else:
 		# El color va por recolor(): las cifras del precio no cambian al ganar o
 		# perder monedas, y set_number() no repintaria nada (ver pixel_number.gd).
-		cost.recolor(Palette.RUST_L if state == "poor" else Palette.GOLD_XL)
+		cost.recolor(Palette.CANT_PAY if state == "poor" else Palette.GOLD_XL)
 		cost.set_number(Game.skill_cost(id))
 		cost.position = Vector2(NODE_COST_X, NODE_COST_Y - cost.size.y * 0.5)
 	cost.visible = not owned

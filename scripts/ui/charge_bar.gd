@@ -1,11 +1,12 @@
-# ChargeBar - la barra de la espera de un paquete, debajo de su dibujo.
+# ChargeBar - una barra que se llena: la espera de un paquete (debajo de su dibujo)
+# y el nivel de un sobre (en su fila de la lista).
 #
 # Aqui hubo un anillo alrededor del paquete, y tapaba la mesa con un circulo mas
 # grande que la caja. La barra dice lo mismo sin ponerse detras ni encima de nada.
 class_name ChargeBar
 extends Control
 
-const EDGE := 4.0
+const EDGE := 3.0
 
 var progress := 0.0:
 	set(v):
@@ -23,3 +24,6 @@ func _draw() -> void:
 	draw_rect(inner, Palette.NIGHT_LL)
 	inner.size.x *= progress
 	draw_rect(inner, Palette.LEVEL)
+	# El filo de luz de arriba, para que se lea como una barra llena y no plana.
+	inner.size.y = 2.0
+	draw_rect(inner, Palette.LEVEL.lightened(0.45))

@@ -53,6 +53,7 @@ FOLDER_BY_PREFIX: Dict[str, str] = {
     "ui_icon": "ui/icons",
     "ui_panel": "ui/panels",
     "ui_button": "ui/controls",
+    "ui_trash": "ui/controls",
     "ui_checkbox": "ui/controls",
     "ui_slider": "ui/controls",
     "ui_timer": "ui/controls",

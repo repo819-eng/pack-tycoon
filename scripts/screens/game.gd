@@ -38,8 +38,7 @@ const LOCK_SIDE := 128.0
 ## La papelera, debajo de la esquina derecha de la mesa: se le arrastra encima lo
 ## que no se quiere. Los sobres devuelven una parte (Game.trash_refund) y el botin
 ## se vende por lo que vale.
-const TRASH_RECT := Rect2(1696, 884, 192, 188)
-const TRASH_ART := Vector2(136, 136)
+const TRASH_RECT := Rect2(1684, 856, 224, 224)
 
 ## EL PANEL DE LA IZQUIERDA. Todo lo que se COMPRA o se CONSULTA vive aqui, de
 ## arriba abajo: el dinero, lo que falta para el rebirth, las dos pestanas (sobres
@@ -49,22 +48,22 @@ const TRASH_ART := Vector2(136, 136)
 ## Antes estaba repartido entre una barra de ocho cosas arriba, la columna y una
 ## chapa abajo, y habia que buscar cada cosa en un sitio distinto.
 const SIDE := Rect2(0, 0, 512, 1080)
-const SIDE_HEAD := Rect2(12, 12, 488, 88)
-const SIDE_BAR := Rect2(12, 108, 488, 32)
+const SIDE_HEAD := Rect2(16, 16, 480, 88)
+const SIDE_BAR := Rect2(16, 112, 480, 36)
 ## La meta es del rebirth, y va en su morado.
 const GOAL := Color8(96, 52, 140)
 const GOAL_READY := Color8(150, 84, 206)
-const TAB_SIZE := Vector2(240, 48)
-const TAB_Y := 152.0
+const TAB_SIZE := Vector2(236, 52)
+const TAB_Y := 168.0
 const TAB_ON := Color8(38, 112, 144)
 enum Tab { PACKS, ITEMS }
 
 ## Las dos puertas del pie del panel, del mismo tamano.
 const SIDE_BTN_W := 256.0
-const LOCK_BTN_CENTER := Vector2(130, 1014)
+const LOCK_BTN_CENTER := Vector2(130, 1010)
 ## El rebirth se hace JUGANDO (el requisito es el dinero que tienes), y por eso su
 ## chapa esta aqui y no en el menu.
-const REBIRTH_CENTER := Vector2(382, 1014)
+const REBIRTH_CENTER := Vector2(382, 1010)
 
 ## El cerdito que marca las monedas de rebirth en la barra, pegado al dinero.
 ##
@@ -109,13 +108,13 @@ const TABLE_RECT := Rect2(544, 116, 1344, 752)
 
 ## La ventana de la lista, entre las pestanas y el pie del panel. Dentro van los
 ## doce sobres agrupados en tres catalogos, y lo que no cabe se baja con la rueda.
-const PACK_ZONE := Rect2(16, 212, 480, 732)
+const PACK_ZONE := Rect2(16, 236, 480, 704)
 ## Alto de fila. Es el de SideRow, que comparten las dos pestanas.
 const PACK_ROW_STEP := SideRow.STEP
 ## Los catalogos: cuatro sobres cada uno, con su rotulo arriba y su color.
 const CATALOG_SIZE := 4
-const CATALOG_HEAD := 44.0
-const CATALOG_GAP := 12.0
+const CATALOG_HEAD := 60.0
+const CATALOG_GAP := 24.0
 const CATALOG_STEP := CATALOG_HEAD + CATALOG_SIZE * PACK_ROW_STEP + CATALOG_GAP
 const CATALOGS := [
 	{"name": "CATALOGO BASICO", "color": Color8(40, 72, 120)},
@@ -127,22 +126,14 @@ const CATALOGS := [
 const PACK_ART_BOX := SideRow.ART
 ## El nombre va encima del precio, los dos a la derecha del dibujo. A 21 el mas
 ## largo ("ELECTRONICA LUJO", 16 caracteres) mide 336 y entra.
-const PACK_NAME_BOX := Vector2(344, 28)
-## La chapita del precio. ALTA A PROPOSITO: la cinta solo pinta una banda en medio
-## (ver PACK_TAG_INK) y el numero tiene que caber en la banda.
-const PACK_TAG_SIZE := Vector2(212, 52)
-const PACK_TAG_X := SideRow.TEXT_X + 100.0
-const LEVEL_X := 316.0
-const LEVEL_W := 124.0
-## Fraccion del alto de la chapa que ocupa su BANDA BLANCA de verdad.
-##
-## No es 1: el sprite de la cinta (ui_tag_price) deja arriba y abajo un borde que
-## se desvanece, y sobre el fondo negro eso no se lee como banda blanca. Medido
-## sobre una captura (bbox de los pixeles claros contra el alto con el que se
-## dibuja), la banda util es un 59 %. La usa el smoke test para comprobar que el
-## numero cabe DENTRO de la banda, que es otra cosa que caber en el hueco del
-## sprite: con la chapa baja el precio cabia en el sprite y se salia de la banda.
-const PACK_TAG_INK := 0.59
+const PACK_NAME_BOX := Vector2(338, 28)
+## Las tres lineas de una fila, desde su centro: el nombre, el precio y el nivel con
+## su barra y lo que da.
+const NAME_DY := -32.0
+const PRICE_DY := 1.0
+const LEVEL_DY := 33.0
+const LEVEL_BAR := Vector2(128, 14)
+const LEVEL_BAR_X := SideRow.TEXT_X + 114.0
 
 ## Cada cuanto se prueban sitios para colocar un objeto nuevo, y cuanto aire
 ## tiene que quedar entre las cajas. Ver _free_spot().
@@ -183,8 +174,7 @@ var _tabs: Array[Button] = []
 ## La barra de lo que falta para el rebirth.
 var _goal_fill: ColorRect = null
 var _goal_label: Label = null
-var _trash_art: TextureRect = null
-var _trash_label: Label = null
+var _trash: TrashCan = null
 var _shop: ShopPanel = null
 var _settings: SettingsPanel = null
 var _auto_buy_panel: AutoBuyPanel = null
@@ -381,64 +371,62 @@ func _build_catalog(list: Control, catalog: Dictionary, top: float) -> void:
 ## debajo. Las coordenadas son de la LISTA, no de la pantalla.
 func _pack_cell(list: Control, pack: Dictionary, index: int) -> Dictionary:
 	var mid := float(index / CATALOG_SIZE) * CATALOG_STEP + CATALOG_HEAD \
-			+ (float(index % CATALOG_SIZE) + 0.5) * PACK_ROW_STEP - 4.0
+			+ (float(index % CATALOG_SIZE) + 0.5) * PACK_ROW_STEP - 6.0
 	var card := SideRow.card(mid)
 	list.add_child(card)
 	var art := UIKit.fit_art(str(pack["art"]), Vector2(SideRow.ART_X, mid), PACK_ART_BOX)
 	list.add_child(art)
-	list.add_child(UIKit.label_at(str(pack["name"]),
-			Vector2(SideRow.TEXT_X + PACK_NAME_BOX.x * 0.5, mid - SideRow.TEXT_DY),
+	var name_label := UIKit.label_at(str(pack["name"]),
+			Vector2(SideRow.TEXT_X + PACK_NAME_BOX.x * 0.5, mid + NAME_DY),
 			PACK_NAME_BOX, _pack_name_size, Palette.CREAM,
-			HORIZONTAL_ALIGNMENT_LEFT, 0, true))
+			HORIZONTAL_ALIGNMENT_LEFT, 0, true)
+	list.add_child(name_label)
+	# La estrella del nivel maximo, en la esquina del dibujo.
+	var star := UIKit.image("grade_star_full", Vector2(SideRow.ART_X - 34.0, mid - 34.0),
+			Vector2(40, 40))
+	list.add_child(star)
 
-	var tag := Vector2(PACK_TAG_X, mid + SideRow.TEXT_DY - 1.0)
-	var tag_node := UIKit.price_tag(tag, PACK_TAG_SIZE)
-	list.add_child(tag_node)
-	var price := PixelNumber.new()
-	price.scale_factor = 0.3
-	price.max_width = PACK_TAG_SIZE.x - 32.0
-	list.add_child(price)
 	# Game.pack_price() y NO pack["price"]: el Dolar descuenta el precio, y aqui se
-	# enseña lo que se cobra de verdad.
+	# enseña lo que se cobra de verdad. El gratuito lleva el rotulo y no el numero:
+	# un "0" se lee como un fallo.
+	var price := PixelNumber.new()
+	price.scale_factor = 0.34
+	list.add_child(price)
 	price.set_number(Game.pack_price(str(pack["id"])))
-	price.position = tag - price.size * 0.5
-	# El gratuito lleva el rotulo y no el numero: un "0" se lee como un fallo.
-	var free_label := UIKit.label_at("GRATIS", tag,
-			PACK_TAG_SIZE - Vector2(24, 4), 21, Palette.GOLD_XL,
-			HORIZONTAL_ALIGNMENT_CENTER, 0, true)
+	price.position = Vector2(SideRow.TEXT_X, mid + PRICE_DY - price.size.y * 0.5)
+	var free_label := UIKit.label_at("GRATIS",
+			Vector2(SideRow.TEXT_X + 100.0, mid + PRICE_DY), Vector2(200, 24), 21,
+			Palette.GOLD_XL, HORIZONTAL_ALIGNMENT_LEFT)
 	free_label.visible = false
 	list.add_child(free_label)
 
-	# A la derecha del precio, el nivel de ese sobre y lo que falta para el
-	# siguiente.
-	var level := UIKit.label_at("", Vector2(LEVEL_X + LEVEL_W * 0.5, mid + 8.0),
-			Vector2(LEVEL_W, 24), 21, Palette.CREAM_D, HORIZONTAL_ALIGNMENT_LEFT)
+	var level := UIKit.label_at("", Vector2(SideRow.TEXT_X + 60.0, mid + LEVEL_DY),
+			Vector2(120, 24), 21, Palette.CREAM_D, HORIZONTAL_ALIGNMENT_LEFT)
 	list.add_child(level)
-	var bars: Array = []
-	for color in [Palette.NIGHT_LL, Palette.LEVEL]:
-		var bar := ColorRect.new()
-		bar.color = color
-		bar.position = Vector2(LEVEL_X, mid + 26.0)
-		bar.size = Vector2(LEVEL_W, 8)
-		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		list.add_child(bar)
-		bars.append(bar)
+	var bar := ChargeBar.new()
+	bar.size = LEVEL_BAR
+	bar.position = Vector2(LEVEL_BAR_X, mid + LEVEL_DY - LEVEL_BAR.y * 0.5)
+	list.add_child(bar)
+	var bonus := UIKit.label_at("", Vector2(LEVEL_BAR_X + LEVEL_BAR.x + 42.0,
+			mid + LEVEL_DY), Vector2(76, 24), 14, Palette.LEVEL,
+			HORIZONTAL_ALIGNMENT_RIGHT)
+	list.add_child(bonus)
 
 	var pack_id := str(pack["id"])
 	var b := SideRow.button(list, mid)
 	b.pressed.connect(_buy_pack.bind(pack_id))
 	SideRow.hover(b, card, art, func() -> bool:
 		return Game.can_afford(Game.pack_price(pack_id)))
-	return {"art": art, "price": price, "tag": tag,
-			"tag_node": tag_node, "free": free_label, "button": b,
-			"level": level, "level_bar": bars[1]}
+	return {"art": art, "name": name_label, "star": star, "price": price,
+			"free": free_label, "button": b, "card": card,
+			"level": level, "bar": bar, "bonus": bonus}
 
 
 func _build_top_bar() -> void:
 	_coin = UIKit.square("currency_coin", COIN_CENTER, 0.17)
 	add_child(_coin)
 	_money = PixelNumber.new()
-	_money.scale_factor = 0.48
+	_money.scale_factor = 0.5
 	# A partir de este ancho el numero se encoge en vez de comerse el cerdito.
 	_money.max_width = MONEY_MAX_W
 	add_child(_money)
@@ -544,14 +532,11 @@ func _build_locker() -> void:
 		_locker_slots.append({"holder": holder, "button": b})
 
 
-## La papelera se ve siempre, apagada hasta que se compra: asi se sabe que existe.
+## La papelera se ve siempre, apagada y con su precio hasta que se compra.
 func _build_trash() -> void:
-	var center := TRASH_RECT.get_center() - Vector2(0, 20)
-	_trash_art = UIKit.image("ui_icon_trash", center, TRASH_ART)
-	add_child(_trash_art)
-	_trash_label = UIKit.label_at("", Vector2(center.x, TRASH_RECT.end.y - 18.0),
-			Vector2(TRASH_RECT.size.x, 28), 21, Palette.CREAM)
-	add_child(_trash_label)
+	_trash = TrashCan.new()
+	_trash.position = TRASH_RECT.position
+	add_child(_trash)
 	var b := UIKit.hit_area(self, TRASH_RECT, "Papelera")
 	b.pressed.connect(_on_trash_pressed)
 
@@ -567,9 +552,7 @@ func _on_trash_pressed() -> void:
 
 
 func _refresh_trash() -> void:
-	var owned := Game.trash_level > 0
-	_trash_art.modulate = Color.WHITE if owned else Color(0.45, 0.45, 0.55)
-	_trash_label.text = "%d %%" % roundi(Game.trash_rate() * 100.0) if owned else "PAPELERA"
+	_trash.show_level(Game.trash_level)
 	for el in _elements:
 		if is_instance_valid(el):
 			el.reach = _table_reach()
@@ -821,6 +804,24 @@ func _buy_pack(pack_id: String) -> void:
 	_refresh_packs()
 
 
+## Un sobre ha subido de nivel: se enciende su fila y saltan chispas de ella (si se
+## ve en la lista), y el aviso dice lo que da.
+func _celebrate_level(pack_id: String) -> void:
+	var level := Game.pack_level(pack_id)
+	Game.notice.emit("%s NIVEL %d: SU BOTIN VALE UN %d %% MAS" % [
+			LootDB.pack_by_id(pack_id)["name"], level,
+			roundi(LootDB.PACK_LEVEL_VALUE * level * 100.0)], Palette.LEVEL)
+	for i in _pack_cells.size():
+		if str(LootDB.pack_at(i)["id"]) != pack_id:
+			continue
+		var card: Panel = _pack_cells[i]["card"]
+		var at := card.get_global_rect().get_center()
+		Motion.flash(card)
+		Motion.pulse(_pack_cells[i]["art"], 1.4)
+		if _pack_scroll.visible and PACK_ZONE.has_point(at):
+			Burst.pop(_fx, at, Palette.LEVEL, 18, 380.0)
+
+
 func _on_element_opened(pack_id: String, el: TableElement) -> void:
 	_drop_element(el)
 	# El botin sale con el nivel que tenia el sobre ANTES de este.
@@ -829,8 +830,7 @@ func _on_element_opened(pack_id: String, el: TableElement) -> void:
 	var item := LootDB.roll_pack(_rng, pack_id, Game.pack_luck(pack_id),
 			Game.pack_value_multiplier(pack_id))
 	if Game.register_opened(pack_id):
-		Game.notice.emit("%s: NIVEL %d" % [LootDB.pack_by_id(pack_id)["name"],
-				Game.pack_level(pack_id)], Palette.LEVEL)
+		_celebrate_level(pack_id)
 	_refresh_packs()
 	# Encontrado es una cosa y guardado es otra: se apunta aqui, cuando sale,
 	# porque a partir de este punto puede venderse sin pasar por el inventario.
@@ -842,7 +842,7 @@ func _on_element_opened(pack_id: String, el: TableElement) -> void:
 	if Game.auto_sell or Game.auto_sell_chaff(item):
 		_sell_quietly(item)
 		return
-	_reveal_item(item)
+	_reveal_item(item, el.position + TableElement.ART_CENTER)
 
 
 ## Venta automatica: el objeto se vende nada mas salir, sin tarjeta y sin mesa.
@@ -853,7 +853,7 @@ func _sell_quietly(item: Dictionary) -> void:
 	_float_text("+" + PixelNumber.format(value), _table_point(), Palette.GOLD_XL)
 
 
-func _reveal_item(item: Dictionary) -> void:
+func _reveal_item(item: Dictionary, from: Vector2) -> void:
 	# Primero el sonido de que se ha abierto, y ENCIMA el del premio si toca:
 	# en ese orden se entiende "algo ha salido" y luego "y es bueno".
 	Sound.play("sfx_open")
@@ -872,6 +872,7 @@ func _reveal_item(item: Dictionary) -> void:
 
 	var card := REVEAL_SCENE.instantiate() as RevealCard
 	card.show_item(item)
+	card.origin = from
 	card.resolved.connect(_on_reveal_resolved.bind(item, el))
 	_reveal = card
 	_main().push_overlay(card)
@@ -962,13 +963,13 @@ func _table_reach() -> Rect2:
 
 
 func _on_dragged(point: Vector2) -> void:
-	_open_trash(Game.trash_level > 0 and TRASH_RECT.has_point(point))
+	_trash.set_open(Game.trash_level > 0 and TRASH_RECT.has_point(point))
 
 
 ## Soltar encima de la papelera: el botin se vende y el sobre devuelve una parte.
 ## Uno que ya se esta rompiendo no se puede tirar (su botin esta a punto de salir).
 func _on_dropped(point: Vector2, el: TableElement) -> void:
-	_open_trash(false)
+	_trash.set_open(false)
 	if Game.trash_level <= 0 or not TRASH_RECT.has_point(point):
 		return
 	var value := 0
@@ -980,7 +981,7 @@ func _on_dropped(point: Vector2, el: TableElement) -> void:
 	else:
 		return
 	_drop_element(el)
-	Motion.pulse(_trash_art, 1.2)
+	_trash.swallow(_ghost_of(el))
 	Sound.play("sfx_sell" if value > 0 else "sfx_click")
 	if value > 0:
 		Game.add_money(value)
@@ -988,8 +989,13 @@ func _on_dropped(point: Vector2, el: TableElement) -> void:
 				Palette.GOLD_XL)
 
 
-func _open_trash(open: bool) -> void:
-	_trash_art.texture = Sprites.tex("ui_icon_trash_open" if open else "ui_icon_trash")
+## Una copia del dibujo de un objeto, en su sitio, para animarla cuando el objeto ya
+## no esta en la mesa.
+func _ghost_of(el: TableElement) -> Control:
+	var ghost := UIKit.image(el.art_name(), el.position + TableElement.ART_CENTER,
+			TableElement.ART_SIZE)
+	_fx.add_child(ghost)
+	return ghost
 
 
 func _sell_all_table() -> void:
@@ -1239,10 +1245,14 @@ func _refresh_packs() -> void:
 			continue
 		var pack_id := str(LootDB.pack_at(i)["id"])
 		var nivel := Game.pack_level(pack_id)
+		var tope := nivel >= LootDB.PACK_LEVEL_OPENS.size()
 		(cell["level"] as Label).text = "NV %d" % nivel
-		(cell["level"] as Label).modulate = Palette.LEVEL if nivel > 0 else Color.WHITE
-		(cell["level_bar"] as ColorRect).size.x = LEVEL_W \
-				* LootDB.pack_level_progress(int(Game.pack_opens.get(pack_id, 0)))
+		(cell["bonus"] as Label).text = "+%d %%" % roundi(
+				LootDB.PACK_LEVEL_VALUE * nivel * 100.0) if nivel > 0 else ""
+		(cell["name"] as Label).modulate = Palette.GOLD_XL if tope else Color.WHITE
+		(cell["star"] as TextureRect).visible = tope
+		Motion.to(cell["bar"], "level", cell["bar"], "progress",
+				LootDB.pack_level_progress(int(Game.pack_opens.get(pack_id, 0))), 0.25)
 		var free := Game.pack_free(pack_id)
 		var affordable := free or Game.can_afford(Game.pack_price(pack_id))
 		(cell["art"] as TextureRect).modulate = Color.WHITE if affordable \
@@ -1255,13 +1265,11 @@ func _refresh_packs() -> void:
 			continue
 		# recolor() y no `color`: con las mismas cifras el numero no se rehace y se
 		# quedaba con el color de antes.
-		num.recolor(Palette.CREAM if affordable else Palette.CANT_PAY)
+		num.recolor(Palette.PRICE if affordable else Palette.CANT_PAY)
 		# El numero se reescribe porque el Dolar abarata los sobres: set_number()
 		# no reconstruye nada si el valor no ha cambiado (ver pixel_number.gd),
 		# asi que repintar por cada moneda que entra no cuesta nada.
 		num.set_number(Game.pack_price(pack_id))
-		# El numero cambia de ancho al apagarse o al crecer: se vuelve a centrar.
-		num.position = (cell["tag"] as Vector2) - num.size * 0.5
 
 
 ## Pone el cerdito y su numero justo detras del ultimo digito del dinero.

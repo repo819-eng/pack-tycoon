@@ -54,7 +54,7 @@ func _row(index: int, title: String, art_name: String, levels: int, cost: Callab
 		pips.append(pip)
 
 	var price := PixelNumber.new()
-	price.scale_factor = 0.32
+	price.scale_factor = 0.36
 	list.add_child(price)
 	var done := UIKit.label_at("AL TOPE" if levels > 1 else "COMPRADO",
 			Vector2(SideRow.TEXT_X + 120.0, mid + SideRow.TEXT_DY),
@@ -87,7 +87,7 @@ func _paint(cell: Dictionary, level: int, cost: int) -> void:
 			else Color(0.55, 0.55, 0.62, 1.0)
 	if cost < 0:
 		return
-	price.recolor(Palette.CREAM if pay else Palette.CANT_PAY)
+	price.recolor(Palette.PRICE if pay else Palette.CANT_PAY)
 	price.set_number(cost)
 	price.position = Vector2(SideRow.TEXT_X,
 			float(cell["mid"]) + SideRow.TEXT_DY - price.size.y * 0.5)

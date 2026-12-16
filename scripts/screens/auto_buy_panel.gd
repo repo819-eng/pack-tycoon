@@ -197,7 +197,7 @@ func refresh() -> void:
 			(cell[key] as CanvasItem).modulate = Color.WHITE if on \
 					else Color(0.5, 0.5, 0.58, 1.0)
 		var num: PixelNumber = cell["num"]
-		num.recolor(Palette.CREAM if on else Color(0.5, 0.5, 0.58))
+		num.recolor(Palette.PRICE if on else Color(0.5, 0.5, 0.58))
 		num.position = (cell["tag"] as Vector2) - num.size * 0.5
 
 

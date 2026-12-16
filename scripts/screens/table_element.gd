@@ -484,6 +484,11 @@ func sell_instant() -> int:
 	return value
 
 
+## El dibujo que se ve ahora mismo: el del botin, o el del sobre con sus golpes.
+func art_name() -> String:
+	return str(loot.get("art", "loot_vinyl")) if is_loot() else _damage_art_name()
+
+
 ## Para la papelera: ¿es un sobre que todavia no se ha roto?
 func is_unopened() -> bool:
 	return not _busy and (state == State.CLOSED or state == State.OPENING)

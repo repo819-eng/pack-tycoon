@@ -13,20 +13,9 @@
 class_name DamagePopup
 extends RefCounted
 
-## El golpe normal, en naranja, y el critico, en amarillo. Y no son un color de la
-## paleta tal cual, aunque lo parezcan: los sprites de los digitos (num_*.png) YA
-## vienen pintados de oro (amarillo arriba, naranja en el cuerpo y marron abajo) y
-## PixelNumber.color los MULTIPLICA, asi que un tinte plano solo los apaga: con
-## Palette.GOLD el numero sale marron oscuro y con GOLD_HI sale casi igual que
-## cualquier otro numero del juego.
-##
-## Lo que de verdad mueve el color es el VERDE del tinte: bajarlo apaga el dorado
-## a naranja puro y subirlo por encima de 1 lo enciende a amarillo. Los dos estan
-## medidos sobre el pixel que sale en pantalla (ver dev/probe_pop.gd): el cuerpo
-## del digito sale naranja (232, 96, 0) en un golpe normal y amarillo (232, 218, 0)
-## en un critico.
-const NORMAL := Color(1.0, 0.75, 0.0)
-const CRIT := Color(1.0, 1.7, 0.5)
+## El golpe normal, en naranja, y el critico, en amarillo.
+const NORMAL := Color8(255, 158, 48)
+const CRIT := Color8(255, 228, 72)
 
 ## Cuanto sube el numero antes de desaparecer, y lo que tarda en hacerlo.
 const RISE := 88.0

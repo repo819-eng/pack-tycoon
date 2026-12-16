@@ -1,193 +1,142 @@
-# RevealCard - la tarjeta de revelado.
+# RevealCard - lo que sale cuando un paquete se abre.
 #
-# Es lo que sale cuando un paquete se abre: el objeto con su rareza, su estado
-# de conservacion, la nota PSA y lo que vale. Es una ventana modal: hasta que no
-# se cierra no se puede tocar la mesa.
+# El objeto salta del paquete al centro de la pantalla, con rayos del color de su
+# rareza, y debajo se lee de arriba abajo lo que importa: que es, en que estado esta
+# (la nota PSA en estrellas) y cuanto vale. Los raros traen ademas lluvia de gemas y
+# monedas. Es modal: hasta que no se cierra no se puede tocar la mesa.
 #
-# Las cinco cosas que se ensean estan separadas a proposito, porque son las
-# cuatro variables del objeto mas el resultado:
-#   objeto + rareza (a la izquierda)  ->  que es
-#   conservacion + nota (a la derecha) ->  en que estado
-#   valor (abajo)                      ->  cuanto dinero da
+# NO HAY PANEL. Antes todo iba en una ventana con dos columnas de datos y abrir un
+# sobre parecia rellenar un formulario; ahora manda el objeto.
+#
+# Los botones responden desde el primer frame: se abren cientos de sobres por partida
+# y ninguna animacion puede hacer esperar.
 class_name RevealCard
 extends Control
 
 ## Que ha decidido el jugador con el objeto: "store" (al inventario), "sell"
 ## (venderlo) o "later" (cerrar sin decidir, y el objeto se queda en la mesa).
-##
-## Hay que decirlo, y no basta con "se ha cerrado": el objeto ya no se guarda
-## solo al salir de la tarjeta, asi que quien la cierre tiene que saber si el
-## jugador eligio guardar, vender o dejarlo.
 signal resolved(action: String)
 
-const PANEL := "ui_panel_reveal"
-## El centro de la columna derecha: el de los dos botones, para que la nota, las
-## estrellas y el valor caigan justo encima.
-const RIGHT_X := 1276.0
 const ACTION_STORE := "store"
 const ACTION_SELL := "sell"
 const ACTION_LATER := "later"
 
-var item: Dictionary = {}
+const CX := 960.0
+const ART_CENTER := Vector2(CX, 380)
+const ART_SIZE := Vector2(448, 448)
+const TITLE_Y := 128.0
+const NAME_Y := 640.0
+const STARS_Y := 706.0
+const STATE_Y := 758.0
+const VALUE_Y := 832.0
+const BUTTONS_Y := 950.0
+const BUTTON := Vector2(304, 152)
+const STAR := 46.0
+## La placa del valor, amarilla con el numero oscuro: es lo que mas se tiene que ver
+## despues del objeto.
+const VALUE_H := 72.0
+const VALUE_BG := Color8(255, 200, 32)
 
-var _card: Control = null
+## Cuanto brillan los rayos y cuanto llueve, por rareza.
+const RAYS := {"common": 0.16, "rare": 0.42, "epic": 0.55, "legendary": 0.7}
+const RAIN := {"rare": 14, "epic": 44, "legendary": 110}
+const COUNT_TIME := 0.45
+
+var item: Dictionary = {}
+## De donde sale el objeto: el sitio del paquete en la mesa.
+var origin := ART_CENTER
+
+var _value: PixelNumber = null
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	# El destello de fondo, del color de la rareza: es el unico sitio donde se
-	# usa el alfa graduado del sprite y por eso se nota.
 	var rarity_id := str(item.get("rarity", "common"))
-	var veil := UIKit.veil(0.72)
+	var veil := UIKit.veil(0.84)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(veil)
-	var flash := ColorRect.new()
-	flash.color = Palette.rarity(rarity_id, 0.0)
-	flash.size = Vector2(1920, 1080)
-	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(flash)
-	var ft := create_tween()
-	ft.tween_property(flash, "color:a", 0.45, 0.10)
-	ft.tween_property(flash, "color:a", 0.0, 0.55)
 
-	# El panel se anade ANTES que _card: el orden de add_child es el orden de
-	# capas, y si el panel fuera despues taparia justo lo que quiere enseñar.
-	add_child(UIKit.panel(PANEL))
+	var rays := SunRays.new()
+	rays.color = Palette.rarity(rarity_id, float(RAYS.get(rarity_id, 0.2)))
+	rays.position = ART_CENTER
+	add_child(rays)
+	rays.scale = Vector2(0.4, 0.4)
+	Motion.to(rays, "grow", rays, "scale", Vector2.ONE, 0.45)
 
-	_card = Control.new()
-	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_card)
-
-	_build_title()
-	_build_object_column(rarity_id)
-	_build_grade_column()
+	_build_flash(rarity_id)
+	_build_title(rarity_id)
+	_build_object()
+	_build_state()
 	_build_value()
 	_build_buttons()
-
-	var pop := create_tween()
-	pop.set_trans(Tween.TRANS_BACK)
-	pop.set_ease(Tween.EASE_OUT)
-	_card.scale = Vector2(0.86, 0.86)
-	_card.pivot_offset = Vector2(960, 540)
-	pop.tween_property(_card, "scale", Vector2.ONE, 0.28)
+	if RAIN.has(rarity_id):
+		Burst.rain(self, ["currency_coin", "rarity_gem_" + rarity_id], RAIN[rarity_id])
 
 
 func show_item(data: Dictionary) -> void:
 	item = data
 
 
-# --------------------------------------------------------------------------- #
-
-func _build_title() -> void:
-	# y=206 y no 140 (ni 240, que tocaba "NOTA PSA"): el interior del panel empieza en y=188 (1600x960 con margen
-	# de 9-slice de 8 px de arte = 128 px). A 140 el titulo se salia por arriba y
-	# ademas se cruzaba con "NOTA PSA", que estaba a y=200.
-	_card.add_child(UIKit.label_at("REVELADO", Vector2(960, 206), Vector2(1200, 90),
-			64, Palette.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 0))
-
-
-func _build_object_column(rarity_id: String) -> void:
-	# El interior del panel va de x=288 a x=1632. Con la columna en 500 la
-	# gema se salia 60 px por la izquierda y el aviso se iba 82 px del marco.
-	var centre := Vector2(560, 430)
-	# Modulado en BLANCO (solo el alfa): el color de la rareza ya esta en el
-	# sprite, y multiplicarlo por si mismo lo apagaba.
-	var glow := UIKit.image("rarity_glow_" + rarity_id, centre, Vector2(512, 512),
-			Color(1, 1, 1, 0.85))
-	_card.add_child(glow)
-
-	var art := UIKit.image(str(item.get("art", "loot_vinyl")), centre,
-			Vector2(384, 384))
-	_card.add_child(art)
-	art.scale = Vector2(0.7, 0.7)
-	art.pivot_offset = art.size * 0.5
-	var tw := create_tween()
-	tw.set_trans(Tween.TRANS_BACK)
-	tw.set_ease(Tween.EASE_OUT)
-	tw.tween_property(art, "scale", Vector2.ONE, 0.30)
-
-	var shine := UIKit.art("fx_shine", centre, 1.3, Color(1, 1, 1, 0.0))
-	_card.add_child(shine)
-	var st := create_tween()
-	st.tween_interval(0.18)
-	st.tween_property(shine, "modulate:a", 0.85, 0.18)
-	st.tween_property(shine, "modulate:a", 0.0, 0.35)
-
-	# shrink: el nombre depende del botin, y "CARTA EDICION LIMITADA" son 22
-	# caracteres (924 px a tamano 42) en una caja de 620. Sin encogerlo se sale.
-	_card.add_child(UIKit.label_at(str(item.get("name", "OBJETO")),
-			Vector2(560, 660), Vector2(560, 60), 42, Palette.CREAM,
-			HORIZONTAL_ALIGNMENT_CENTER, 0, true))
-
-	# --- fila de rareza ---
-	# La gema a 0,25 son 128 px: a 0,28 eran 143 y se comia el primer caracter
-	# del rotulo, que empezaba en 360 y la gema acababa en 372.
-	_card.add_child(UIKit.square("rarity_gem_" + rarity_id, Vector2(390, 750),
-			0.25))
-	_card.add_child(UIKit.label_at(Palette.RARITY_NAME.get(rarity_id, "COMUN"),
-			Vector2(655, 750), Vector2(380, 60), 35,
-			Palette.rarity(rarity_id), HORIZONTAL_ALIGNMENT_LEFT, 0, true))
-
-	# --- fila de conservacion ---
-	var cond: Dictionary = item.get("condition", {})
-	var cond_art := str(cond.get("art", "condition_good"))
-	_card.add_child(UIKit.art(cond_art, Vector2(390, 818), 0.25))
-	# Solo el nombre: el estado se deduce de la nota y ya no multiplica por su
-	# cuenta, asi que poner un "x1.25" aqui seria mentir sobre como se calcula el
-	# valor. El premio de la nota se ve en el escudo de al lado.
-	# shrink: el nombre del estado va de "COMO NUEVO" a "COMO NUEVO" (10 ch,
-	# 350 px a tamano 35) en una caja de 440. Encogido por si se alarga.
-	# y=818 y no 845: la fila de estado se sube para dejarle sitio al aviso de
-	# abajo. Con las dos a 845 el texto se leia encima del "BUEN ESTADO".
-	_card.add_child(UIKit.label_at(str(cond.get("name", "BUEN ESTADO")),
-			Vector2(655, 818), Vector2(420, 60), 35,
-			Palette.CREAM_D, HORIZONTAL_ALIGNMENT_LEFT, 0, true))
+## Un fogonazo del color de la rareza al romperse el paquete.
+func _build_flash(rarity_id: String) -> void:
+	var flash := ColorRect.new()
+	flash.color = Palette.rarity(rarity_id, 0.5)
+	flash.size = Vector2(1920, 1080)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(flash)
+	Motion.to(flash, "fade", flash, "color:a", 0.0, 0.4)
 
 
-## La columna derecha. Todas las medidas estan dentro del recuadro interior del
-## panel, que en un panel de 1600x960 con margen de 8 arte-px va de x 288 a
-## 1632 y de y 188 a 952. Pasarse se ve: el boton se salia por abajo.
-func _build_grade_column() -> void:
-	# RIGHT_X y no 1290: con diez estrellas de 62 la fila media 692 px y
-	# centrada en 1290 llegaba a 1636, cuatro pixeles por fuera del interior
-	# (1632). Con 58 de estrella la fila ocupa 652 y entra de sobra.
-	var cx := RIGHT_X
-	# La columna derecha se reparte entre 188 y 892, que es donde llega el
-	# interior del panel. Antes el boton estaba en y=860 con 160 de alto, o sea
-	# de 780 a 940: salia por debajo del marco y ademas tapaba el valor.
-	_card.add_child(UIKit.label_at("NOTA PSA", Vector2(cx, 306), Vector2(700, 50),
-			35, Palette.CREAM_D, HORIZONTAL_ALIGNMENT_CENTER, 0, true))
+## La rareza, en grande y arriba: es la noticia. Entra creciendo de golpe.
+func _build_title(rarity_id: String) -> void:
+	var title := UIKit.label_at(str(Palette.RARITY_NAME.get(rarity_id, "COMUN")),
+			Vector2(CX, TITLE_Y), Vector2(1400, 100), 84,
+			Palette.rarity(rarity_id).lightened(0.25))
+	title.pivot_offset = title.size * 0.5
+	add_child(title)
+	title.scale = Vector2(1.5, 1.5)
+	Motion.to(title, "pop", title, "scale", Vector2.ONE, 0.3)
 
-	# El escudo (grade_badge) viene vacio a proposito: el numero se pinta encima
-	# con la fuente de numeros del juego.
-	_card.add_child(UIKit.art("grade_badge", Vector2(cx, 420), 0.74))
+
+func _build_object() -> void:
+	var art := UIKit.image(str(item.get("art", "loot_vinyl")), ART_CENTER, ART_SIZE)
+	add_child(art)
+	# Sale del sitio del paquete, pequeno y girando, y se planta en el centro.
+	art.position = origin - ART_SIZE * 0.5
+	art.scale = Vector2(0.4, 0.4)
+	art.rotation = -0.6
+	var tw := create_tween().set_parallel(true)
+	tw.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(art, "position", ART_CENTER - ART_SIZE * 0.5, 0.34)
+	tw.tween_property(art, "scale", Vector2.ONE, 0.34)
+	tw.tween_property(art, "rotation", 0.0, 0.34)
+	tw.chain().tween_callback(_float.bind(art))
+
+	add_child(UIKit.label_at(str(item.get("name", "OBJETO")), Vector2(CX, NAME_Y),
+			Vector2(1200, 60), 42, Palette.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 0, true))
+
+
+## Ya en el centro, flota despacio.
+func _float(art: Control) -> void:
+	var tw := art.create_tween().set_loops()
+	tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(art, "position:y", art.position.y - 12.0, 1.1)
+	tw.tween_property(art, "position:y", art.position.y, 1.1)
+
+
+## La nota PSA en diez estrellas, y debajo en numero con su estado.
+func _build_state() -> void:
 	var grade := int(item.get("grade", 1))
-	var num := PixelNumber.new()
-	num.scale_factor = 0.55
-	num.max_width = 150.0
-	_card.add_child(num)
-	num.set_number(grade)
-	# El numero va CENTRADO en el escudo, que ahora esta en y=420.
-	num.position = Vector2(cx, 420) - num.size * 0.5
-
-	# La cinta va detras y a todo lo ancho: el sprite sangra por los dos lados
-	# para eso, como banda sobre la que seLean las estrellas.
-	_card.add_child(UIKit.image("grade_ribbon", Vector2(cx, 570), Vector2(680, 130)))
-
-	# Diez estrellas: llenas hasta la nota y vacias detras. Asi se ve de un
-	# vistazo cuanto falta para el 10.
-	var stars := LootDB.grade_stars(grade)
-	var size := 58.0
-	var gap := 8.0
-	var total := 10.0 * size + 9.0 * gap
-	var x := cx - total * 0.5
+	var lit := LootDB.grade_stars(grade)
 	for i in 10:
-		var tex := "grade_star_full" if i < stars else "grade_star_empty"
-		var star := UIKit.image(tex, Vector2(x + size * 0.5, 570), Vector2(size, size))
-		_card.add_child(star)
-		if i < stars:
-			_light_star(star, float(i) * 0.05)
-		x += size + gap
+		var star := UIKit.image("grade_star_full" if i < lit else "grade_star_empty",
+				Vector2(CX + (float(i) - 4.5) * (STAR + 8.0), STARS_Y), Vector2(STAR, STAR))
+		add_child(star)
+		if i < lit:
+			_light_star(star, float(i) * 0.04)
+	var cond: Dictionary = item.get("condition", {})
+	add_child(UIKit.label_at("NOTA PSA %d - %s" % [grade, cond.get("name", "BUEN ESTADO")],
+			Vector2(CX, STATE_Y), Vector2(900, 30), 21, Palette.CREAM_D))
 
 
 ## Las estrellas ganadas se encienden una detras de otra, de izquierda a derecha.
@@ -200,57 +149,46 @@ func _light_star(star: TextureRect, delay: float) -> void:
 	tw.tween_property(star, "modulate:a", 1.0, 0.1).set_delay(0.15 + delay)
 
 
+## Lo que vale, en su placa, contando desde cero.
 func _build_value() -> void:
-	var cx := RIGHT_X
-	_card.add_child(UIKit.label_at("VALOR", Vector2(cx, 670), Vector2(700, 50), 35,
-			Palette.CREAM_D, HORIZONTAL_ALIGNMENT_CENTER, 0))
-	# y=725: el numero mide 45 de alto, asi que a 740 llegaba hasta 762 y el
-	# boton de GUARDAR empieza en 774. Quedaban 12 px, que en pantalla son 4 y
-	# se leen como pegados. A 725 el hueco es de 27.
-	var y := 725.0
-	# La moneda a cx-200 y el numero a cx+30 dejaban el par descentrado: el
-	# ojo iba a la moneda y el numero parecia algo suelto a su derecha.
-	_card.add_child(UIKit.square("currency_coin", Vector2(cx - 150, y), 0.20))
-	var num := PixelNumber.new()
-	num.scale_factor = 0.62
-	num.max_width = 420.0
-	_card.add_child(num)
-	num.set_number(int(item.get("value", 0)))
-	# set_number() ya deja el size puesto, asi que se puede centrar sin adivinar.
-	num.position = Vector2(cx + 60, y) - num.size * 0.5
+	var total := int(item.get("value", 0))
+	_value = PixelNumber.new()
+	_value.scale_factor = 0.6
+	_value.shadow = false
+	_value.color = Palette.PRICE
+	_value.set_number(total)
+
+	var width := _value.size.x + 120.0
+	var plate := Panel.new()
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.size = Vector2(width, VALUE_H)
+	plate.position = Vector2(CX - width * 0.5, VALUE_Y - VALUE_H * 0.5)
+	var sb := SideRow.flat(VALUE_BG)
+	sb.border_color = Palette.OUTLINE
+	sb.set_border_width_all(6)
+	plate.add_theme_stylebox_override("panel", sb)
+	add_child(plate)
+	add_child(UIKit.square("currency_coin", Vector2(plate.position.x + 44.0, VALUE_Y), 0.11))
+	_value.position = Vector2(plate.position.x + 88.0, VALUE_Y - _value.size.y * 0.5)
+	add_child(_value)
+	create_tween().tween_method(func(v: float) -> void:
+		_value.set_number(roundi(v)), 0.0, float(total), COUNT_TIME) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
-## Los dos botones de decision: GUARDAR (al inventario) y VENDER (dinero ahora).
-##
-## Van sin icono a proposito. Las chapas son de 340x170 y el icono de
-## plate_button mide el 58 % del alto (unos 99 px), asi que con icono el hueco
-## del texto bajaba a 181 px y "GUARDAR" salia a 21 px. Sin el, el texto sube a
-## 35 px, que es lo que estas dos acciones se merecen: son LA decision de la
-## pantalla, no un boton secundario.
-##
-## Los dos empiezan en x=920 para no tocar la columna izquierda: el rotulo del
-## estado llega hasta x=865 y el aviso de abajo hasta x=900.
+## GUARDAR (al inventario) y VENDER (dinero ahora). Debajo, lo que hace la tercera
+## salida: cerrar sin elegir deja el objeto en la mesa.
 func _build_buttons() -> void:
-	var guardar := UIKit.plate_button("GUARDAR", "", Vector2(1090, 845),
-			Vector2(340, 170), 40)
+	var guardar := UIKit.plate_button("GUARDAR", "", Vector2(CX - 176.0, BUTTONS_Y),
+			BUTTON, 35)
 	guardar.pressed.connect(_store)
-	_card.add_child(guardar)
-
-	var vender := UIKit.plate_button("VENDER", "", Vector2(1462, 845),
-			Vector2(340, 170), 35)
+	add_child(guardar)
+	var vender := UIKit.plate_button("VENDER", "", Vector2(CX + 176.0, BUTTONS_Y),
+			BUTTON, 35)
 	vender.pressed.connect(_sell)
-	_card.add_child(vender)
-
-	# El aviso va en la columna izquierda, no debajo de la tarjeta: a y=920
-	# estaba fuera del panel y se leia sobre el fondo. Y va como hijo de _card,
-	# no de este nodo: sus coordenadas son las del panel, y colgado de aqui
-	# caia en otro sitio y se leia encima de la fila de estado.
-	# Dice lo que hace la TERCERA salida (cerrar sin elegir), que es el aviso
-	# que hace falta ahora: antes bastaba un "continuar" porque cerrar guardaba
-	# el objeto solo, y ahora ya no.
-	var hint := UIKit.label_at("ESPACIO O CLIC PARA DEJARLO", Vector2(590, 880),
-			Vector2(620, 40), 21, Palette.CREAM_D, HORIZONTAL_ALIGNMENT_CENTER, 0, true)
-	_card.add_child(hint)
+	add_child(vender)
+	add_child(UIKit.label_at("ESPACIO O CLIC PARA DEJARLO EN LA MESA", Vector2(CX, 1050),
+			Vector2(1000, 30), 21, Palette.CREAM_D))
 
 
 # --------------------------------------------------------------------------- #

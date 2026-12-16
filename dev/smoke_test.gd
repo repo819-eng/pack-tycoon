@@ -1652,7 +1652,7 @@ func _run() -> void:
 	_check("sale la tarjeta de revelado al insistir", g._reveal != null)
 	if g._reveal != null:
 		var card = g._reveal
-		_check_cabe("la tarjeta no saca texto del panel", card, PANEL)
+		_check_cabe("la tarjeta no saca texto de la pantalla", card, PANTALLA)
 		_check_sin_encimarse("la tarjeta no pone texto encima de una chapa", card)
 		_check("el objeto tiene nombre", str(card.item.get("name", "")) != "")
 		_check("el objeto tiene valor", int(card.item.get("value", 0)) > 0)
@@ -1692,8 +1692,8 @@ func _run() -> void:
 		if boton_guardar != null and boton_vender != null:
 			var marco_g := _marco_de_chapa(boton_guardar)
 			var marco_v := _marco_de_chapa(boton_vender)
-			_check("los dos botones caben dentro del panel",
-				PANEL.encloses(marco_g) and PANEL.encloses(marco_v))
+			_check("los dos botones caben en la pantalla",
+				PANTALLA.encloses(marco_g) and PANTALLA.encloses(marco_v))
 			_check("los dos botones no se pisan", not marco_g.intersects(marco_v))
 		# GUARDAR: el objeto pasa al inventario y DEJA la mesa.
 		if boton_guardar != null:
@@ -2166,25 +2166,18 @@ func _run() -> void:
 				(shop3._item_cells[i]["once"] != null) == (tope <= 1))
 		_check_dentro_de("el precio del item %d cabe en la chapa" % (i + 1),
 				shop3._item_cells[i]["cost"], shop3._item_cells[i]["tag_node"])
-	for i in g._pack_cells.size():
-		_check_dentro_de("el precio del sobre %d cabe en la chapa" % (i + 1),
-				g._pack_cells[i]["price"], g._pack_cells[i]["tag_node"])
-	# Y cabe en la BANDA BLANCA, que es otra cosa que caber en el hueco del sprite:
-	# la cinta solo pinta una franja en medio (ver PACK_TAG_INK) y con la chapa
-	# baja el precio se salia por arriba y por abajo, o sea que el numero se leia
-	# ENCIMA de la cinta en vez de dentro. Se le deja 4 px de aire, que es lo que
-	# ocupa de mas el contorno del numero por debajo.
-	var banda_alto: float = g.PACK_TAG_SIZE.y * g.PACK_TAG_INK
-	for i in g._pack_cells.size():
-		var precio: Control = g._pack_cells[i]["price"]
-		if not is_instance_valid(precio) or not precio.visible:
-			continue
-		var chapa: TextureRect = g._pack_cells[i]["tag_node"]
-		var banda := Rect2(
-				chapa.position + Vector2(0.0, (g.PACK_TAG_SIZE.y - banda_alto) * 0.5),
-				Vector2(g.PACK_TAG_SIZE.x, banda_alto))
-		_check("y el precio del sobre %d cabe en la BANDA blanca, no solo en el hueco" % (i + 1),
-				banda.grow(-4.0).encloses(precio.get_rect()))
+	# Las tres lineas de cada fila (nombre, precio y nivel) caben en su tarjeta y no se
+	# pisan, con los precios mas largos.
+	for cell in g._pack_cells:
+		var fila: Rect2 = (cell["card"] as Control).get_rect()
+		var lineas: Array = [cell["name"], cell["price"], cell["level"]]
+		var bien := true
+		for k in lineas.size():
+			var r: Rect2 = (lineas[k] as Control).get_rect()
+			bien = bien and r.position.y >= fila.position.y and r.end.y <= fila.end.y \
+					and r.end.x <= fila.end.x + 1.0
+			bien = bien and (k == 0 or r.position.y >= (lineas[k - 1] as Control).get_rect().end.y - 8.0)
+		_check("la fila de %s no tiene nada apretado ni fuera" % (cell["name"] as Label).text, bien)
 	# La fila del item comprado tiene que caber igual que las demas: cambia el
 	# precio por el rotulo de COMPRADO, y el rotulo es mas ancho que la chapa.
 	_check_cabe("la tienda con 99.999.999 no saca texto del panel", shop3, PANEL)

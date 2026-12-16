@@ -36,10 +36,11 @@ ui/         las piezas de interfaz, reutilizables
   burst.gd        los trozos que saltan al golpear una caja y las monedas que
                   vuelan al contador al vender
   damage_popup.gd el numero de dano de un golpe: naranja el normal y amarillo el
-                  critico (los digitos ya vienen pintados de oro, asi que el
-                  color es un TINTE que los multiplica: ver la nota del fichero)
+                  critico
   pixel_slider.gd deslizador con los sprites ui_slider_*
-  charge_bar.gd   la barra de la espera, debajo del paquete
+  charge_bar.gd   la barra de la espera de un paquete y la del nivel de un sobre
+  sun_rays.gd     los rayos que giran detras de un premio
+  trash_can.gd    la papelera de la mesa: cubo, tapa y cartel
 
 screens/    una clase por pantalla
   menu.gd           el menu de inicio

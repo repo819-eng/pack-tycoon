@@ -203,7 +203,7 @@ func refresh() -> void:
 	num.name = "Cost"
 	# El color va antes del texto: PixelNumber solo lo aplica al construir los
 	# glifos (ver pixel_number.gd, _rebuild).
-	num.color = Palette.CREAM if Game.can_buy_skill(_id) else Palette.RUST_L
+	num.color = Palette.PRICE if Game.can_buy_skill(_id) else Palette.CANT_PAY
 	num.scale_factor = 0.34
 	num.max_width = TAG.x - 24.0
 	num.set_number(cost)

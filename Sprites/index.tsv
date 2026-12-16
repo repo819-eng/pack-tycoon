@@ -367,7 +367,6 @@ ui_icon_settings	ui/icons/ui_icon_settings.png
 ui_icon_shop	ui/icons/ui_icon_shop.png
 ui_icon_sound	ui/icons/ui_icon_sound.png
 ui_icon_trash	ui/icons/ui_icon_trash.png
-ui_icon_trash_open	ui/icons/ui_icon_trash_open.png
 ui_icon_vitrine	ui/icons/ui_icon_vitrine.png
 ui_panel_reveal	ui/panels/ui_panel_reveal.png
 ui_panel_settings	ui/panels/ui_panel_settings.png
@@ -378,3 +377,5 @@ ui_slot	ui/controls/ui_slot.png
 ui_tag_price	ui/controls/ui_tag_price.png
 ui_timer_fill	ui/controls/ui_timer_fill.png
 ui_timer_track	ui/controls/ui_timer_track.png
+ui_trash_body	ui/controls/ui_trash_body.png
+ui_trash_lid	ui/controls/ui_trash_lid.png

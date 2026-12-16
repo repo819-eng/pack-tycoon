@@ -15,9 +15,11 @@ const GOLD := Color8(232, 128, 0)
 const GOLD_L := Color8(248, 152, 16)
 const GOLD_XL := Color8(248, 192, 0)
 const GOLD_HI := Color8(255, 216, 88)
-## Tinte de un precio que no te llega. Los digitos ya vienen pintados de oro y el
-## color los MULTIPLICA: con RUST_L salian marron oscuro y no se leian.
-const CANT_PAY := Color(1.0, 0.5, 0.45)
+## Los numeros: el dinero en amarillo vivo, un precio que puedes pagar en blanco y uno
+## que no te llega en rojo. Los digitos son blancos y toman el color que se les pida.
+const MONEY := Color8(255, 212, 56)
+const PRICE := Color8(255, 250, 238)
+const CANT_PAY := Color8(255, 104, 88)
 ## Lo que sube de nivel (el de los sobres).
 const LEVEL := Color8(98, 214, 118)
 const TEAL_L := Color8(88, 208, 196)

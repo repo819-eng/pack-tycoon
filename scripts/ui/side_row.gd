@@ -5,15 +5,15 @@
 class_name SideRow
 extends RefCounted
 
-## De una fila a la siguiente, y lo que mide su tarjeta: entre dos quedan 8 px.
-const STEP := 92.0
-const CARD := Vector2(448.0, 84.0)
-const CARD_X := 8.0
+## De una fila a la siguiente, y lo que mide su tarjeta: entre dos quedan 12 px.
+const STEP := 124.0
+const CARD := Vector2(440.0, 112.0)
+const CARD_X := 12.0
 ## El dibujo a la izquierda y, a su derecha, el nombre encima del precio.
-const ART := Vector2(64.0, 64.0)
-const ART_X := 48.0
-const TEXT_X := 92.0
-const TEXT_DY := 21.0
+const ART := Vector2(76.0, 76.0)
+const ART_X := 62.0
+const TEXT_X := 114.0
+const TEXT_DY := 22.0
 
 const BG := Color8(20, 16, 30)
 const BG_HOVER := Color8(44, 35, 56)

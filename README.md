@@ -73,10 +73,9 @@ derecha. En 10 segundos se ve la pantalla de inicio con JUGAR y AJUSTES.
    suerte, solo para ese sobre, y se pierde con el rebirth
    (`LootDB.PACK_LEVEL_*`).
 
-   La cinta del precio es **marrón oscuro** (`UIKit.price_tag`): los dígitos son
-   dorados y sobre la cinta crema del sprite no se leían. El smoke test compara el
-   precio contra la **banda** pintada (`PACK_TAG_INK`), no contra el hueco del
-   sprite.
+   Los precios van en **blanco** si te llega el dinero y en **rojo** si no, y el
+   dinero en amarillo. Los sprites `num_*` son blancos y `PixelNumber.color` los
+   tiñe: cuando estaban pintados de oro, cualquier color salía naranja oscuro.
 
    El **SOBRES** del primer escalón es gratis en cualquier momento de la partida
    (su chapita pone GRATIS): además del sobre con el que se empieza, es el seguro
@@ -509,7 +508,12 @@ fuentes salen de los mismos patrones 5x7 de `tools/font_patterns.py`.
 **La espera se ve en una barra debajo del paquete** (`ChargeBar`). Antes era un
 anillo alrededor, más grande que la propia caja, y tapaba la mesa con un círculo.
 
-**Los avisos van en una placa opaca al pie de la pantalla** (`MainRoot`), por
+**La tarjeta de revelado no es una ventana** (`RevealCard`). El objeto salta del
+paquete al centro, con rayos del color de su rareza (`SunRays`), y debajo van su
+nombre, las estrellas de la nota PSA y el valor contando desde cero. De RARO para
+arriba llueven gemas y monedas. Los botones responden desde el primer frame.
+
+**Los avisos van en una placa opaca pegada al borde de arriba** (`MainRoot`), por
 encima de cualquier panel: sueltos a media altura caían sobre los títulos y los
 precios y no se leía ninguna de las dos cosas.
 

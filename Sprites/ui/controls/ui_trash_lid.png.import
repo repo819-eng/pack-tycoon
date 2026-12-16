@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://y6slhdkobqyd"
-path="res://.godot/imported/ui_icon_trash_open.png-c53a01693bd155a37aca3331733548dc.ctex"
+uid="uid://c2iq7gln7fr51"
+path="res://.godot/imported/ui_trash_lid.png-ef2c02b697b1d3b3a93413d242ae2947.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Sprites/ui/icons/ui_icon_trash_open.png"
-dest_files=["res://.godot/imported/ui_icon_trash_open.png-c53a01693bd155a37aca3331733548dc.ctex"]
+source_file="res://Sprites/ui/controls/ui_trash_lid.png"
+dest_files=["res://.godot/imported/ui_trash_lid.png-ef2c02b697b1d3b3a93413d242ae2947.ctex"]
 
 [params]
 

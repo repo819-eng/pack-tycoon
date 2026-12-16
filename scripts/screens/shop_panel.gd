@@ -327,7 +327,7 @@ func _refresh_items() -> void:
 			continue
 		# recolor() y no `color`: con las mismas cifras el numero no se rehace (ver
 		# pixel_number.gd) y un precio que no te llega se quedaba en dorado.
-		num.recolor(Palette.CREAM if Game.can_afford(cost) else Palette.CANT_PAY)
+		num.recolor(Palette.PRICE if Game.can_afford(cost) else Palette.CANT_PAY)
 		num.set_number(cost)
 		(cell["art"] as TextureRect).modulate = _lit(Game.can_afford(cost))
 		# El texto acaba de cambiar de ancho, asi que se vuelve a centrar.

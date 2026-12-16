@@ -204,7 +204,9 @@ func _build_stats() -> void:
 				Vector2(660, 36), 24, Palette.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 0, true)
 		add_child(l)
 		_stat_labels.append(l)
-	add_child(UIKit.label_at("CADA OBJETO DA 2-15 % SEGUN SU NOTA PSA",
+	add_child(UIKit.label_at("CADA OBJETO DA %d-%d %% SEGUN SU NOTA PSA" % [
+			roundi(LootDB.kind_bonus("cards", LootDB.PSA_MIN) * 100.0),
+			roundi(LootDB.kind_bonus("cards", LootDB.GRADE_MAX) * 100.0)],
 			Vector2(RIGHT_MID, HINT_Y), Vector2(660, 32), 16, HINT_COLOR,
 			HORIZONTAL_ALIGNMENT_CENTER, 0, true))
 

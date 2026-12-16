@@ -32,7 +32,8 @@ const INK_HEIGHT := 72.0             # alto de la tinta dentro de la celda
 const MIN_SCALE := 0.10
 
 @export var scale_factor: float = 0.5
-@export var color: Color = Color.WHITE
+## Los digitos son blancos: este es el color que se ve. Por defecto, el del dinero.
+@export var color: Color = Palette.MONEY
 @export var shadow: bool = true
 ## Si es mayor que 0, el numero se encoge lo justo para caber en ese ancho.
 @export var max_width: float = 0.0

@@ -1304,15 +1304,9 @@ def _star_pixels():
 
 
 def draw_grade_star_full(s: Sprite) -> None:
-    """Estrella llena: la nota la sube."""
-    mask = _star_pixels()
-    for x, y in mask:
-        s.px(x, y, GOLD)
-    for x, y in mask:                     # sombra en el canto inferior derecho
-        if (x, y + 1) not in mask or (x + 1, y) not in mask:
-            s.px(x, y, GOLD_D)
-    s.px(7, 4, GOLD_HI)                   # especular en la punta de arriba
-    s.px(6, 5, GOLD_HI)
+    """Estrella ganada de la nota PSA: gruesa y de puntas claras, que a 46 px la de
+    antes no se leia como una estrella."""
+    _pixmap(s, BIG_STAR)
 
 
 def draw_grade_star_half(s: Sprite) -> None:
@@ -1332,14 +1326,8 @@ def draw_grade_star_half(s: Sprite) -> None:
 
 
 def draw_grade_star_empty(s: Sprite) -> None:
-    """Estrella vacia: lo que queda por ganar."""
-    mask = _star_pixels()
-    for x, y in mask:
-        s.px(x, y, STAR_OFF)
-    for x, y in mask:
-        if (x, y + 1) not in mask or (x + 1, y) not in mask or (x - 1, y) not in mask:
-            s.px(x, y, STAR_OFF_D)
-    s.px(7, 4, STAR_OFF_L)
+    """La misma estrella, apagada."""
+    _pixmap(s, [row.translate(str.maketrans("HYO", "ZZN")) for row in BIG_STAR])
 
 
 def draw_grade_ribbon(s: Sprite) -> None:
@@ -2165,7 +2153,26 @@ def draw_button_plate(s: Sprite, pressed: bool = False) -> None:
 PIXMAP_COLORS = {
     "W": WHITE, "C": CREAM, "D": CREAM_D, "H": GOLD_HI, "O": GOLD, "G": GOLD_D,
     "L": WHITE, "M": STEEL, "S": STEEL_DD, "T": GREEN_L, "K": OUTLINE,
+    "Y": GOLD_XL, "Z": (74, 66, 92, 255), "N": (52, 46, 68, 255),
 }
+
+
+# La estrella de la nota PSA.
+BIG_STAR = (
+    "......HY......",
+    "......HY......",
+    ".....HHYY.....",
+    ".....HHYY.....",
+    "HHHHHHHYYYYYYY",
+    ".HHHHHHYYYYYO.",
+    "..HHHHHYYYYO..",
+    "...HHHHYYYY...",
+    "...HHHYYYYY...",
+    "..HHHYYYYYYO..",
+    "..HHYY..YYYO..",
+    ".HHY......YOO.",
+    ".HY........OO.",
+)
 
 
 def _pixmap(s: Sprite, rows: Sequence[str]) -> None:
@@ -2258,14 +2265,32 @@ def stamp_glyph(s: Sprite, pattern: Sequence[str], ox: int = 0, oy: int = 0,
             s.px(ox + FONT_PAD_X + col, oy + FONT_PAD_Y + row, color)
 
 
+def _whiten(s: Sprite) -> None:
+    """Pasa los digitos de oro a blanco, con la sombra de abajo en gris claro.
+
+    El juego los TINE (PixelNumber.color multiplica): pintados de oro solo podian
+    ser mas oscuros, y acababan en naranja sobre marron. En blanco, cada numero sale
+    exactamente del color que se pide.
+    """
+    px = s.img.load()
+    for y in range(s.h):
+        for x in range(s.w):
+            r, g, b, a = px[x, y]
+            if a:
+                tono = 255 if g > 140 else 232 if g > 100 else 196
+                px[x, y] = (tono, tono, tono, a)
+
+
 def draw_font_glyph(s: Sprite, key: str) -> None:
     stamp_glyph(s, GLYPHS[key])
+    _whiten(s)
 
 
 def draw_font_sheet(s: Sprite) -> None:
     """Todos los glifos en fila, para importarlos como fuente de mapa de bits."""
     for i, key in enumerate(FONT_ORDER):
         stamp_glyph(s, GLYPHS[key], ox=i * FONT_CELL_W)
+    _whiten(s)
 
 
 # --------------------------------------------------------------------------- #
@@ -2549,24 +2574,9 @@ def draw_icon_sound(s: Sprite) -> None:
     ))
 
 
-def draw_icon_trash(s: Sprite, opened: bool) -> None:
-    """Papelera de chapa. Abierta es como se ve con un objeto encima."""
+def draw_icon_trash(s: Sprite) -> None:
+    """Papelera de chapa, para su fila en la lista de mejoras."""
     _pixmap(s, (
-        "..........MM..",
-        ".......LMMMMS.",
-        "...LMMMMMSSS..",
-        ".LMMSSSS......",
-        "..KKKKKKKKKK..",
-        "..KKKKKKKKKK..",
-        "..LMSTTTMMSS..",
-        "..LMSTMMTMSS..",
-        "..LMSMTTTMSS..",
-        "..LMSMMSMMSS..",
-        "..LMSMMSMMSS..",
-        "..LMSMMSMMSS..",
-        "..LMSMMSMMSS..",
-        "...MMMMMMSS...",
-    ) if opened else (
         ".....MMMM.....",
         ".LLMMMMMMMMSS.",
         ".SSSSSSSSSSSS.",
@@ -2582,6 +2592,44 @@ def draw_icon_trash(s: Sprite, opened: bool) -> None:
         "..LMSMMSMMSS..",
         "...MMMMMMSS...",
     ))
+
+
+# La chapa azulada de la papelera grande, de la luz a la sombra.
+TIN = ((184, 208, 222, 255), (122, 150, 172, 255), (84, 108, 132, 255), (50, 64, 86, 255))
+
+
+def _tin_column(x: int, w: int) -> RGBA:
+    """El tono de la chapa en la columna x: es un cilindro con luz por la izquierda."""
+    t = x / (w - 1)
+    return TIN[0] if 0.12 < t < 0.26 else TIN[1] if t < 0.62 else TIN[2] if t < 0.88 else TIN[3]
+
+
+def draw_trash_body(s: Sprite) -> None:
+    """El cubo de la papelera de la mesa, con la boca abierta. La tapa va aparte
+    (draw_trash_lid) para que el juego la pueda levantar."""
+    for x in range(3, 25):
+        hundido = 1 if 4 < x < 23 else 0
+        for y in range(8, 27 + hundido):
+            s.px(x, y, _tin_column(x - 3, 22))
+    for x in (8, 13, 18):
+        s.rect(x, 13, x, 26, TIN[3] if x > 13 else TIN[2])      # nervios
+    s.rect(3, 23, 24, 23, TIN[2])
+    s.ellipse(2, 4, 25, 11, TIN[0])                             # borde
+    s.ellipse(3, 5, 24, 11, TIN[1])
+    s.ellipse(4, 5, 23, 10, NIGHT_DD)                           # boca
+
+
+def draw_trash_lid(s: Sprite) -> None:
+    """La tapa, abombada y con su asa."""
+    s.rect(11, 1, 16, 1, TIN[0])
+    s.rect(11, 2, 11, 3, TIN[1])
+    s.rect(16, 2, 16, 3, TIN[2])
+    for y, (x0, x1) in enumerate(((8, 19), (5, 22), (3, 24), (2, 25), (2, 25))):
+        for x in range(x0, x1 + 1):
+            s.px(x, 3 + y, _tin_column(x - 2, 24))
+    s.rect(1, 8, 26, 9, TIN[1])
+    s.rect(1, 8, 12, 8, TIN[0])
+    s.rect(1, 10, 26, 10, TIN[3])
 
 
 def draw_icon_music(s: Sprite) -> None:
@@ -3519,8 +3567,9 @@ UI_ITEMS: Dict[str, UiSpec] = {
     "arrow_right": UiSpec(10, 10, partial(draw_arrow, direction="right")),
     "icon_shop": UiSpec(16, 16, draw_icon_shop),
     "icon_sound": UiSpec(16, 16, draw_icon_sound),
-    "icon_trash": UiSpec(16, 16, partial(draw_icon_trash, opened=False)),
-    "icon_trash_open": UiSpec(16, 16, partial(draw_icon_trash, opened=True)),
+    "icon_trash": UiSpec(16, 16, draw_icon_trash),
+    "trash_body": UiSpec(28, 30, draw_trash_body),
+    "trash_lid": UiSpec(28, 12, draw_trash_lid),
     "icon_music": UiSpec(16, 16, draw_icon_music),
     "icon_plus": UiSpec(16, 16, draw_icon_plus),
 
