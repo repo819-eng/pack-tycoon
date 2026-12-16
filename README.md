@@ -56,10 +56,10 @@ derecha. En 10 segundos se ve la pantalla de inicio con JUGAR y AJUSTES.
    | **ZAPATILLAS** | 1.900 | 100.000 | 4.000.000 |
    | **ELECTRÓNICA** | 6.000 | 250.000 | 10.000.000 |
 
-   La columna **tiene scroll**: doce filas de 232 px son 2784 px de lista en una
+   La columna **tiene scroll**: doce filas de 260 px son 3120 px de lista en una
    ventana de 752, así que la columna es una ventana a la lista larga (rueda del
    ratón o la barra, fina y atenuada) en vez de doce filas apinadas. En la
-   ventana se ven tres filas y pico. La columna es ancha lo que le deja la mesa:
+   ventana se ven casi tres filas. La columna es ancha lo que le deja la mesa:
    ensancharla pedía rehacer la mesa y su fondo, así que todo lo que creció
    (dibujo, nombre y precio, un 50 % más grandes) creció hacia abajo, y el scroll
    es el precio que se paga por eso.
@@ -67,9 +67,14 @@ derecha. En 10 segundos se ve la pantalla de inicio con JUGAR y AJUSTES.
    Cada fila va en **dos líneas**: el **nombre** arriba en crema, a lo ancho de
    toda la columna, y debajo el hueco del sobre con la chapita del precio al
    lado. El nombre estuvo a la derecha del dibujo y ahí no había forma de
-   agrandarlo: al lado de un hueco de 176 px quedaban 294 px, y «ELECTRÓNICA 3»
+   agrandarlo: al lado del hueco del dibujo quedaban menos de 300 px, y «ELECTRÓNICA 3»
    ocupa 273 px ya a tamaño 21 (la fuente mide 7 px de ancho por carácter a
    tamaño 7). Con el nombre arriba cabe a 28 sin tocar el dibujo.
+
+   Cada sobre va en su **tarjeta**, con 16 px de aire hasta la siguiente. Al pasar
+   el ratón se enciende (dorada si te llega el dinero, rojiza si no) y crece el
+   dibujo. La cinta del precio es **marrón oscuro** (`UIKit.price_tag`): los
+   dígitos son dorados y sobre la cinta crema del sprite no se leían.
 
    La chapita del precio es **alta a propósito**, no solo ancha: el dibujo de la
    cinta solo pinta una banda en medio (un 59 % del alto con el que se estira, ver

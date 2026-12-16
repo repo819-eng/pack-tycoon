@@ -91,6 +91,8 @@ const REBIRTH_COUNT_MAX_W := 52.0
 ## 252 y no 288: el cerdito, ahora del tamano de la moneda, ocupa 87 px mas a su
 ## derecha y con 288 el grupo se metia debajo del rotulo de la mesa.
 const MONEY_X := 128.0
+## La moneda del contador, que es a donde vuelan las monedas de una venta.
+const COIN_CENTER := Vector2(74, 58)
 const MONEY_MAX_W := 252.0
 
 ## La mesa: donde caen los objetos. Es el rectangulo ENTERO de la superficie
@@ -113,8 +115,8 @@ const TABLE_RECT := Rect2(528, 140, 1344, 752)
 ## una ventana a una lista mas larga en vez de doce filas apinadas.
 ##
 ## TODO ESTA MAS GRANDE QUE ANTES, y el precio de eso es scroll: cada fila pide
-## 232 px (antes 140) y con doce sobres la lista son 2784 px, asi que en la
-## ventana se ven tres filas y pico en vez de cinco. Fue una peticion explicita:
+## 260 px (antes 140) y con doce sobres la lista son 3120 px, asi que en la
+## ventana se ven casi tres filas en vez de cinco. Fue una peticion explicita:
 ## el dibujo, el nombre y -sobre todo- el precio se leian mal de pequenos, y la
 ## columna tenia sitio de sobra hacia abajo.
 const PACK_ZONE := Rect2(32, 140, 480, 752)
@@ -124,33 +126,39 @@ const PACK_SCROLL_W := 10.0
 ## Alto de fila. Ya NO sale de repartir la columna entre los sobres que haya: con
 ## el scroll, cada fila mide lo que tiene que medir y lo que sobra se baja con la
 ## rueda.
-## 232 y no menos: media fila son 116 px y el dibujo (176 px de alto colocado a
-## PACK_ART_DY) acaba en el centro mas 114. Con un paso mas corto se saldria por
-## debajo de su fila y la ultima fila de la lista quedarria cortada por el scroll.
-const PACK_ROW_STEP := 232.0
+## 260: la tarjeta de cada sobre mide 244 y entre una y otra quedan 16 de aire.
+## Con 232 y sin tarjeta, el nombre de un sobre tocaba el dibujo del de arriba y
+## la columna se leia como un bloque.
+const PACK_ROW_STEP := 260.0
+## La tarjeta de una fila: donde empieza y cuanto mide.
+const PACK_CARD_X := 4.0
+const PACK_CARD_SIZE := Vector2(460.0, 244.0)
+const PACK_CARD_BG := Color8(20, 16, 30)
+const PACK_CARD_BG_HOVER := Color8(38, 30, 48)
+const PACK_CARD_EDGE := Color8(44, 34, 50)
 ## El hueco del dibujo de cada sobre: un cuadrado oscuro redondeado, SIN marco,
 ## centrado a PACK_ART_X y a PACK_ART_DY del centro de la fila, con el sobre
 ## escalado por su DIBUJO para que entre entero (ver UIKit.fit_art). Antes aqui
 ## iba un ui_slot: doce marcos naranjas seguidos, y dentro de cada uno el sobre
 ## ocupaba la mitad, porque el marco mide lo mismo para todos y los dibujos no.
-const PACK_ART_BOX := Vector2(176.0, 176.0)
-const PACK_ART_X := 104.0
+const PACK_ART_BOX := Vector2(160.0, 160.0)
+const PACK_ART_X := 98.0
 const PACK_ART_DY := 26.0
-## Donde empieza la chapita del precio: 16 de margen, el hueco del dibujo (176) y
-## 16 de aire.
-const PACK_TEXT_X := 208.0
+## Donde empieza la chapita del precio: 18 de margen, el hueco del dibujo (160) y
+## 18 de aire.
+const PACK_TEXT_X := 196.0
 ## EL NOMBRE VA ARRIBA, a lo ancho de TODA la columna, y debajo van el dibujo y la
 ## chapita del precio, uno al lado del otro.
 ##
 ## Antes el nombre iba a la derecha del dibujo, y ahi no habia manera de
-## agrandarlo: al lado de un hueco de 176 px solo quedaban 294 px de ancho, y el
+## agrandarlo: al lado del hueco del dibujo quedaban menos de 300 px de ancho, y el
 ## nombre mas largo del catalogo no cabia ni a 21 (un caracter ocupa el tamano de
 ## la fuente: la del juego mide 7 px de ancho por caracter a tamano 7). Con el
 ## nombre arriba, la caja es la columna entera (448 px) y el mas largo cabe justo
 ## a 28: "ELECTRONICA LUJO" son 16 caracteres, 448 px exactos. Un caracter mas y
 ## UIKit encogeria los doce nombres a la vez.
 const PACK_NAME_BOX := Vector2(448, 36)
-const PACK_NAME_X := 16.0
+const PACK_NAME_X := 18.0
 const PACK_NAME_DY := -88.0
 ## La chapita del precio, al lado del dibujo.
 ##
@@ -188,7 +196,10 @@ const SPIKE_TICK := 0.25
 
 var _table: Control
 var _fx: Control
+var _coin: TextureRect
 var _money: PixelNumber
+## El dinero del ultimo repintado, para saber si ha subido.
+var _last_money := 0
 ## El contador de monedas de rebirth de la barra: el cerdito y, a su derecha, el
 ## numero. Es la unica moneda del juego que no se gasta, asi que se lee de reojo
 ## mientras se juega. El cerdito se guarda para poder moverlo: va pegado al
@@ -271,6 +282,7 @@ func _ready() -> void:
 	Game.settings_changed.connect(_refresh_top)
 	_refresh_locker()
 	_refresh_top()
+	_last_money = Game.money
 	_on_money_changed(Game.money)
 
 
@@ -328,8 +340,8 @@ func _build_pack_zone() -> void:
 	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(edge)
 
-	# La columna es una VENTANA a una lista mas larga. Doce sobres a 232 px son
-	# 2784 px, y en los 752 de la columna (140..892) no caben ni de lejos: apinando
+	# La columna es una VENTANA a una lista mas larga. Doce sobres a 260 px son
+	# 3120 px, y en los 752 de la columna (140..892) no caben ni de lejos: apinando
 	# las filas a 62 px se veian todos, pero el dibujo, el nombre y el precio se
 	# quedaban en nada. Con el scroll cada fila mide lo que tiene que medir y lo
 	# que no cabe se baja con la rueda.
@@ -430,6 +442,8 @@ static func _pack_back(centre: Vector2) -> Panel:
 func _pack_cell(list: Control, pack: Dictionary, index: int) -> Dictionary:
 	var mid := (float(index) + 0.5) * PACK_ROW_STEP
 	var centre := Vector2(PACK_ART_X, mid + PACK_ART_DY)
+	var card := _pack_card(mid)
+	list.add_child(card)
 	var back := _pack_back(centre)
 	list.add_child(back)
 	# fit_art y no square: escala por el DIBUJO (ver Sprites.used_rect), asi que el
@@ -438,7 +452,7 @@ func _pack_cell(list: Control, pack: Dictionary, index: int) -> Dictionary:
 	list.add_child(art)
 
 	# El nombre va arriba y a lo ancho de TODA la columna, alineado a la izquierda
-	# con el dibujo de abajo (los dos empiezan a x 16). Uno por fila y todos a la
+	# con el dibujo de abajo (los dos empiezan a x 18). Uno por fila y todos a la
 	# misma x: en una lista de doce, un nombre centrado por su cuenta no se alinea
 	# con los de arriba ni con los de abajo.
 	list.add_child(UIKit.label_at(str(pack["name"]),
@@ -450,7 +464,7 @@ func _pack_cell(list: Control, pack: Dictionary, index: int) -> Dictionary:
 	# gratuito la chapita lleva el rotulo GRATIS y no el numero: un "0" se lee
 	# como un precio roto, y el rotulo dice lo que pasa.
 	var tag := Vector2(PACK_TEXT_X + PACK_TAG_SIZE.x * 0.5, mid + PACK_TAG_DY)
-	var tag_node := UIKit.image("ui_tag_price", tag, PACK_TAG_SIZE)
+	var tag_node := UIKit.price_tag(tag, PACK_TAG_SIZE)
 	list.add_child(tag_node)
 	var price := PixelNumber.new()
 	# El numero se encoge solo si no cabe en la chapa (max_width), asi que este
@@ -460,18 +474,17 @@ func _pack_cell(list: Control, pack: Dictionary, index: int) -> Dictionary:
 	# que les deja el ancho de la chapa, que es lo mas grande que se puede hacer
 	# sin salirse de la columna.
 	price.scale_factor = 0.55
-	price.max_width = PACK_TAG_SIZE.x - 20.0
+	price.max_width = PACK_TAG_SIZE.x - 36.0
 	list.add_child(price)
 	# Game.pack_price() y NO pack["price"]: el Dolar descuenta el precio de todos
 	# los sobres, y la columna tiene que enseñar lo que se cobra de verdad (ver
 	# game_state.pack_price). _refresh_packs() lo vuelve a poner al comprar.
 	price.set_number(Game.pack_price(str(pack["id"])))
 	price.position = tag - price.size * 0.5
-	# GRATIS al mismo tamano que los numeros (35 de fuente son 35 px de tinta,
-	# frente a los 40 del numero): es un rotulo corto, y a 28 se leia mas pequeno
-	# que los precios de al lado.
+	# GRATIS a 28: a 35 llenaba la cinta de punta a punta y no quedaba aire a los
+	# lados.
 	var free_label := UIKit.label_at("GRATIS", tag,
-			PACK_TAG_SIZE - Vector2(24, 4), 35, Palette.GOLD_XL,
+			PACK_TAG_SIZE - Vector2(24, 4), 28, Palette.GOLD_XL,
 			HORIZONTAL_ALIGNMENT_CENTER, 0, true)
 	free_label.visible = false
 	list.add_child(free_label)
@@ -489,8 +502,46 @@ func _pack_cell(list: Control, pack: Dictionary, index: int) -> Dictionary:
 	# que es donde se usa.
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	b.pressed.connect(_buy_pack.bind(str(pack["id"])))
+	_hover_pack(b, card, art, str(pack["id"]))
 	return {"art": art, "back": back, "price": price, "tag": tag,
 			"tag_node": tag_node, "free": free_label, "button": b}
+
+
+## La tarjeta que va detras de una fila: separa un sobre del siguiente y es lo que
+## se enciende al pasar el raton (ver _hover_pack).
+static func _pack_card(mid: float) -> Panel:
+	var p := Panel.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size = PACK_CARD_SIZE
+	p.position = Vector2(PACK_CARD_X, mid - PACK_CARD_SIZE.y * 0.5)
+	var sb := _flat_box(PACK_CARD_BG)
+	sb.border_color = PACK_CARD_EDGE
+	sb.set_border_width_all(4)
+	p.add_theme_stylebox_override("panel", sb)
+	return p
+
+
+## La respuesta de una fila al raton: se enciende la tarjeta y crece el dibujo.
+## El filete sale dorado si te llega y rojizo si no, antes de gastar el clic.
+##
+## Crece el DIBUJO y no el boton, para que la zona de clic no se mueva.
+func _hover_pack(b: Button, card: Panel, art: TextureRect, pack_id: String) -> void:
+	var sb := card.get_theme_stylebox("panel") as StyleBoxFlat
+	b.mouse_entered.connect(func() -> void:
+		var llega := Game.can_afford(Game.pack_price(pack_id))
+		Motion.to(card, "edge", sb, "border_color",
+				Palette.GOLD_L if llega else Palette.RUST_L)
+		Motion.to(card, "bg", sb, "bg_color", PACK_CARD_BG_HOVER)
+		Motion.to(art, "scale", art, "scale", Vector2.ONE * 1.08))
+	b.mouse_exited.connect(func() -> void:
+		Motion.to(card, "edge", sb, "border_color", PACK_CARD_EDGE)
+		Motion.to(card, "bg", sb, "bg_color", PACK_CARD_BG)
+		Motion.to(art, "scale", art, "scale", Vector2.ONE))
+	b.button_down.connect(func() -> void:
+		Motion.to(art, "scale", art, "scale", Vector2.ONE * 0.94, 0.06))
+	b.button_up.connect(func() -> void:
+		Motion.to(art, "scale", art, "scale",
+				Vector2.ONE * (1.08 if b.is_hovered() else 1.0)))
 
 
 func _build_top_bar() -> void:
@@ -508,7 +559,8 @@ func _build_top_bar() -> void:
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(line)
 
-	add_child(UIKit.square("currency_coin", Vector2(74, 58), 0.17))
+	_coin = UIKit.square("currency_coin", COIN_CENTER, 0.17)
+	add_child(_coin)
 	_money = PixelNumber.new()
 	_money.scale_factor = 0.48
 	# 252 Y NO 470: el contador del dinero ya no tiene la franja entera para el
@@ -1001,6 +1053,13 @@ func _on_element_damaged(amount: float, crit: bool, el: TableElement) -> void:
 	var at: Vector2 = el.global_position \
 			+ Vector2(TableElement.BOX.x * 0.5, TableElement.ART_CENTER.y - 36.0)
 	DamagePopup.pop(_fx, at, amount, crit)
+	# Trozos de la caja que salta, mas si el golpe es critico.
+	var rota := el.hp <= 0.0
+	Burst.pop(_fx, el.global_position + TableElement.ART_CENTER,
+			Palette.GOLD_XL if crit else Palette.CREAM_D,
+			24 if rota else (14 if crit else 7), 420.0 if rota else 260.0)
+	if crit or rota:
+		Motion.shake(_table, Vector2.ZERO, 10.0 if rota else 6.0)
 
 
 func _sell_all_table() -> void:
@@ -1222,7 +1281,13 @@ func _locked_notice(item_id: String) -> void:
 
 func _on_money_changed(value: int) -> void:
 	if is_instance_valid(_money):
+		# Late solo al GANAR: al comprar ya se ve caer el sobre en la mesa.
+		var sube := value > _last_money
+		_last_money = value
 		_money.set_number(value)
+		if sube:
+			# El numero destella pero no crece: creciendo pisaba el cerdito.
+			Motion.flash(_money)
 		# El dinero cambio de ancho (o de cifras): el cerdito se vuelve a pegar a
 		# su ultimo digito.
 		_coloca_monedas_rebirth()
@@ -1252,7 +1317,9 @@ func _refresh_packs() -> void:
 		rotulo.visible = free
 		if free:
 			continue
-		num.color = Palette.CREAM if affordable else Palette.RUST_L
+		# recolor() y no `color`: con las mismas cifras el numero no se rehace y se
+		# quedaba con el color de antes.
+		num.recolor(Palette.CREAM if affordable else Palette.CANT_PAY)
 		# El numero se reescribe porque el Dolar abarata los sobres: set_number()
 		# no reconstruye nada si el valor no ha cambiado (ver pixel_number.gd),
 		# asi que repintar por cada moneda que entra no cuesta nada.
@@ -1310,6 +1377,10 @@ func _refresh_top() -> void:
 		UIKit.dim_icon_button(_locker_btn, Game.locker_slots() <= 0)
 	if is_instance_valid(_sell_btn):
 		_sell_btn.disabled = _count_table_loot() == 0
+		# Sin botin que vender se apaga, como el REBIRTH: antes estaba desactivado
+		# pero se veia igual que encendido.
+		_sell_btn.modulate = Color(0.55, 0.55, 0.62, 1.0) if _sell_btn.disabled \
+				else Color.WHITE
 	_refresh_rebirth()
 
 
@@ -1360,7 +1431,7 @@ func _refresh_locker() -> void:
 				Vector2(LOCK_SIDE * 0.5, LOCK_SIDE * 0.5 - 8.0),
 				Vector2(LOCK_SIDE * 0.62, LOCK_SIDE * 0.62)))
 		var num := PixelNumber.new()
-		num.scale_factor = 0.15
+		num.scale_factor = 0.2
 		num.max_width = LOCK_SIDE - 12.0
 		holder.add_child(num)
 		num.set_number(int(item.get("value", 0)))
@@ -1380,7 +1451,12 @@ func _count_table_loot() -> int:
 # Detalles de pantalla
 # --------------------------------------------------------------------------- #
 
+## El aviso de una venta: el numero que sube y unas chispas de su color.
 func _float_text(text: String, at: Vector2, color: Color) -> void:
+	Burst.pop(_fx, at, color, 8, 340.0)
+	# Mas monedas cuanto mas caro, pero contadas: una por cifra de lo vendido.
+	Burst.coins(_fx, at, COIN_CENTER, clampi(text.length(), 2, 9),
+			Motion.pulse.bind(_coin, 1.2))
 	var num := PixelNumber.new()
 	num.scale_factor = 0.5
 	num.set_text(text)

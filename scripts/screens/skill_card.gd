@@ -76,6 +76,7 @@ var _body: Control = null
 
 
 func _ready() -> void:
+	Motion.enter(self)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(UIKit.veil(0.62))
 	add_child(UIKit.panel("ui_panel_shop"))
@@ -194,7 +195,7 @@ func refresh() -> void:
 	# El precio: la chapa con el cerdito y su numero, el mismo par que en el arbol
 	# y en la barra de la partida. El numero en ROJO cuando no llega, que es lo
 	# unico de la ficha que se puede leer sin pensar.
-	var chapa := UIKit.image("ui_tag_price", Vector2(COL_MID, TAG_Y), TAG)
+	var chapa := UIKit.price_tag(Vector2(COL_MID, TAG_Y), TAG)
 	chapa.name = "Tag"
 	chapa.tooltip_text = "Cuesta %d %s" % [cost, COIN_NAME]
 	_add(chapa)

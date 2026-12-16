@@ -66,6 +66,8 @@ const BACK_DONE := Color(0.10, 0.07, 0.02, 0.62)
 const EDGE_OPEN := Color(Palette.GOLD_D, 0.85)
 const EDGE_DONE := Color(Palette.GOLD_XL, 0.9)
 const EDGE := 4.0
+## Un punto de nivel sin comprar: NIGHT_LL sobre el fondo negro no se veia.
+const PIP_OFF := Color8(78, 66, 92)
 
 var _money: PixelNumber
 var _item_cells: Array = []
@@ -109,7 +111,7 @@ func _build_money() -> void:
 	_money.max_width = 460.0
 	add_child(_money)
 	_money.set_number(Game.money)
-	_money.position = Vector2(430, 194 - _money.size.y * 0.5)
+	_money.position = Vector2(372, 194 - _money.size.y * 0.5)
 
 
 func _on_money_changed(_v: int) -> void:
@@ -195,7 +197,7 @@ func _item_box(item: Dictionary, index: int, top_left: Vector2, name_size: int) 
 		add_child(una_vez)
 
 	var tag := Vector2(x + BOX.x * 0.5, y + TAG_DY)
-	var tag_node := UIKit.image("ui_tag_price", tag, TAG)
+	var tag_node := UIKit.price_tag(tag, TAG)
 	add_child(tag_node)
 	var cost := PixelNumber.new()
 	cost.scale_factor = 0.34
@@ -225,9 +227,21 @@ func _item_box(item: Dictionary, index: int, top_left: Vector2, name_size: int) 
 	var b := UIKit.hit_area(self, Rect2(top_left, BOX),
 			"Ver ficha de " + str(item["name"]))
 	b.pressed.connect(_open_card.bind(index))
+	_hover_box(b, back, art)
 	return {"art": art, "back": back, "frame": frame, "owned": owned_label,
 			"cost": cost, "tag": tag, "tag_node": tag_node, "pips": pips,
 			"once": una_vez, "button": b}
+
+
+## La caja se aclara y su dibujo crece al pasar el raton. El filete no se toca: su
+## color ya dice si el item esta comprado.
+func _hover_box(b: Button, back: ColorRect, art: TextureRect) -> void:
+	b.mouse_entered.connect(func() -> void:
+		Motion.to(back, "light", back, "self_modulate", Color(4.0, 4.0, 4.0))
+		Motion.to(art, "scale", art, "scale", Vector2.ONE * 1.1))
+	b.mouse_exited.connect(func() -> void:
+		Motion.to(back, "light", back, "self_modulate", Color.WHITE)
+		Motion.to(art, "scale", art, "scale", Vector2.ONE))
 
 
 ## El filete de una caja: cuatro rectangulos planos. No es un sprite porque la
@@ -262,7 +276,7 @@ func _pips(centre: Vector2, total: int, side: float = 18.0, gap: float = 8.0) ->
 		var r := ColorRect.new()
 		r.size = Vector2(side, side)
 		r.position = Vector2(x0 + float(i) * (side + gap), centre.y - side * 0.5)
-		r.color = Palette.NIGHT_LL
+		r.color = PIP_OFF
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(r)
 		nodes.append(r)
@@ -307,14 +321,13 @@ func _refresh_items() -> void:
 		# resto en el gris de fondo.
 		for j in (cell["pips"] as Array).size():
 			((cell["pips"] as Array)[j] as ColorRect).color = \
-					Palette.GOLD_XL if j < level else Palette.NIGHT_LL
+					Palette.GOLD_XL if j < level else PIP_OFF
 		if cerrado:
 			(cell["art"] as TextureRect).modulate = Color(0.85, 0.85, 0.88)
 			continue
-		# El color va ANTES del texto, siempre: PixelNumber solo lo aplica al
-		# construir los glifos (ver pixel_number.gd, _rebuild), asi que al reves el
-		# numero se queda del color que tuviera la vez anterior.
-		num.color = Palette.CREAM if Game.can_afford(cost) else Palette.RUST_L
+		# recolor() y no `color`: con las mismas cifras el numero no se rehace (ver
+		# pixel_number.gd) y un precio que no te llega se quedaba en dorado.
+		num.recolor(Palette.CREAM if Game.can_afford(cost) else Palette.CANT_PAY)
 		num.set_number(cost)
 		(cell["art"] as TextureRect).modulate = _lit(Game.can_afford(cost))
 		# El texto acaba de cambiar de ancho, asi que se vuelve a centrar.

@@ -24,6 +24,10 @@ func _ready() -> void:
 	_vp.size = SHOT_SIZE
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_vp.transparent_bg = false
+	# Un SubViewport no hereda el filtro del proyecto: sin esto las letras salen
+	# borrosas en la captura y en el juego no lo estan.
+	_vp.canvas_item_default_texture_filter = \
+			Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	add_child(_vp)
 	_run()
 

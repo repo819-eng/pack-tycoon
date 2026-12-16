@@ -99,6 +99,7 @@ func _swap(next: Control) -> void:
 ## Un panel que tapa la pantalla y se cierra con ESC.
 func push_veil(panel: Control) -> void:
 	_veil_host.add_child(panel)
+	Motion.enter(panel)
 
 
 func pop_veil(panel: Control) -> void:

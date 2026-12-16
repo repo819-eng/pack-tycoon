@@ -204,7 +204,7 @@ func _build_stats() -> void:
 				Vector2(660, 36), 24, Palette.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 0, true)
 		add_child(l)
 		_stat_labels.append(l)
-	add_child(UIKit.label_at("CADA OBJETO DA DE UN 2 % A UN 15 % SEGUN SU NOTA PSA",
+	add_child(UIKit.label_at("CADA OBJETO DA 2-15 % SEGUN SU NOTA PSA",
 			Vector2(RIGHT_MID, HINT_Y), Vector2(660, 32), 16, HINT_COLOR,
 			HORIZONTAL_ALIGNMENT_CENTER, 0, true))
 
@@ -314,7 +314,7 @@ func _paint_stats() -> void:
 ## La linea de una casilla: el objeto y, debajo, lo que vale.
 func _add_value(holder: Control, value: int, side: float) -> void:
 	var num := PixelNumber.new()
-	num.scale_factor = 0.13
+	num.scale_factor = 0.17
 	num.max_width = side - 10.0
 	holder.add_child(num)
 	num.set_number(value)

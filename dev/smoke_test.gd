@@ -951,6 +951,19 @@ func _run() -> void:
 			fondo.get_global_rect().encloses(g.PACK_ZONE.grow(-1.0)))
 		_check("y va detras de los sobres",
 			fondo.get_index() < g._pack_scroll.get_index())
+	# El raton encima: crece el DIBUJO y el boton se queda quieto, porque si se
+	# moviera la zona de clic, un clic en el borde se perderia al soltar.
+	var celda_raton: Dictionary = g._pack_cells[0]
+	var boton_raton: Button = celda_raton["button"]
+	var dibujo_raton: TextureRect = celda_raton["art"]
+	var zona := boton_raton.get_global_rect()
+	boton_raton.mouse_entered.emit()
+	await get_tree().create_timer(Motion.FAST + 0.1).timeout
+	_check("al pasar el raton por un sobre crece su dibujo", dibujo_raton.scale.x > 1.05)
+	_check("y su zona de clic no se mueve", boton_raton.get_global_rect() == zona)
+	boton_raton.mouse_exited.emit()
+	await get_tree().create_timer(Motion.FAST + 0.1).timeout
+	_check("y al salir vuelve a su tamano", is_equal_approx(dibujo_raton.scale.x, 1.0))
 	# La barra: que recorra la lista entera, que no salga con el gris redondeado
 	# del tema de Godot y que vaya atenuada. A todo color y ancha era lo mas
 	# llamativo de la pantalla, una franja naranja pegada a la mesa.

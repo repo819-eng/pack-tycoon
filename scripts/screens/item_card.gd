@@ -73,6 +73,7 @@ var _body: Control = null
 
 
 func _ready() -> void:
+	Motion.enter(self)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(UIKit.veil(0.62))
 	add_child(UIKit.panel("ui_panel_shop"))
@@ -170,7 +171,7 @@ func refresh() -> void:
 	# Los dos se llaman por su nombre: la chapa y el numero de dentro son lo unico
 	# del panel que se puede medir de fuera (el numero tiene que caber en la
 	# chapa), y buscarlos por el arbol sin nombre es adivinar cual de los dos es.
-	var chapa := UIKit.image("ui_tag_price", Vector2(COL_MID, TAG_Y), TAG)
+	var chapa := UIKit.price_tag(Vector2(COL_MID, TAG_Y), TAG)
 	chapa.name = "Tag"
 	_add(chapa)
 	var num := PixelNumber.new()

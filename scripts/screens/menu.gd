@@ -15,6 +15,7 @@ extends Control
 const SETTINGS_SCENE := preload("res://scenes/SettingsPanel.tscn")
 
 var _settings: SettingsPanel = null
+var _title: Control = null
 
 
 func _ready() -> void:
@@ -24,6 +25,15 @@ func _ready() -> void:
 	_build_title()
 	_build_buttons()
 	_build_footer()
+	_animate_title()
+
+
+## El titulo flota muy despacio: es lo unico que se mueve en una pantalla quieta.
+func _animate_title() -> void:
+	var tw := _title.create_tween().set_loops()
+	tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(_title, "position:y", -8.0, 1.6)
+	tw.tween_property(_title, "position:y", 0.0, 1.6)
 
 
 func _build_title() -> void:
@@ -36,10 +46,13 @@ func _build_title() -> void:
 	# a proposito: sin el, el titulo se apoya en el fondo oscuro y se lee mejor.
 	# La fuente del titulo no lleva contorno: el borde negro se veia como una
 	# sombra gorda sobre el fondo y el usuario lo quito.
-	add_child(UIKit.title_label_at("PACK", Vector2(960, 210), Vector2(1200, 150), 112,
-			Palette.CREAM))
-	add_child(UIKit.title_label_at("TYCOON", Vector2(960, 345), Vector2(1200, 170), 140,
-			Palette.GOLD_XL))
+	_title = Control.new()
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_title)
+	_title.add_child(UIKit.title_label_at("PACK", Vector2(960, 210), Vector2(1200, 150),
+			112, Palette.CREAM))
+	_title.add_child(UIKit.title_label_at("TYCOON", Vector2(960, 345), Vector2(1200, 170),
+			140, Palette.GOLD_XL))
 	# A 480 el rotulo queda a 32 px de la chapa de JUGAR (que sube hasta y 512).
 	add_child(UIKit.label_at("ABRE PAQUETES. A CIEGAS.", Vector2(960, 480),
 			Vector2(1200, 60), 35, Palette.CREAM_D, HORIZONTAL_ALIGNMENT_CENTER, 0))
@@ -54,11 +67,13 @@ func _build_buttons() -> void:
 			Vector2(512, 256), 49)
 	play.pressed.connect(_on_play)
 	add_child(play)
+	Motion.drop_in(play, 0.0)
 
 	var settings := UIKit.plate_button("AJUSTES", "ui_icon_settings", Vector2(960, 900),
 			Vector2(512, 256), 42)
 	settings.pressed.connect(_on_settings)
 	add_child(settings)
+	Motion.drop_in(settings, 0.06)
 
 
 func _build_footer() -> void:

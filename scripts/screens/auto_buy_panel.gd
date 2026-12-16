@@ -32,20 +32,18 @@ const PER_COL := 6
 const PACK_ART := 72.0
 ## La caja del nombre del sobre y donde empieza. Es lo que queda entre el dibujo
 ## y la chapita del precio.
-const PACK_NAME_W := 280.0
-const PACK_NAME_X := 176.0
+const PACK_NAME_W := 336.0
+const PACK_NAME_X := 152.0
 ## El tamano del nombre, UNO para las once filas (lo calcula _build_packs).
 ##
 ## Con uno por fila y shrink, "SOBRES ORO" saldria a 21 y "ELECTRONICA LUJO"
-## (16 caracteres en 280 px: 336) a 14, y una lista con dos tamanos se lee como
-## un fallo. El que manda es el mas largo, asi que aqui los once bajan a 14: la
-## caja de esta lista no da para mas, y el nombre ya lleva el escalon dentro
-## (ORO / LUJO), que es a lo que no se puede renunciar.
+## a 14, y una lista con dos tamanos se lee como un fallo. El que manda es el mas
+## largo: 16 caracteres a 21 son 336 px, que es justo lo que mide la caja.
 var _name_size := 21
 ## La chapita del precio, mas ancha que la de la tienda: aqui el sobre mas caro
 ## cuesta diez millones, y "10.000.000" son once glifos. Con 140 px el numero
 ## tenia que encogerse tanto que dejaba de leerse.
-const PACK_TAG := Vector2(168, 44)
+const PACK_TAG := Vector2(160, 44)
 
 var _box: TextureRect
 var _cells: Array = []
@@ -136,13 +134,13 @@ func _pack_row(pack: Dictionary, price: int, top_left: Vector2) -> Dictionary:
 	add_child(back)
 
 	var box := UIKit.image(_check_tex(Game.auto_buy_wants(str(pack["id"]))),
-			Vector2(x + 40.0, y), Vector2(64, 64))
+			Vector2(x + 38.0, y), Vector2(64, 64))
 	add_child(box)
 
 	# fit_art y no square: el sobre se coloca por su DIBUJO, que es lo que hace
 	# que las cartas (estrechas) y las zapatillas (anchas) se vean del mismo
 	# tamano en la lista.
-	var art := UIKit.fit_art(str(pack["art"]), Vector2(x + 130.0, y),
+	var art := UIKit.fit_art(str(pack["art"]), Vector2(x + 110.0, y),
 			Vector2(PACK_ART, PACK_ART))
 	add_child(art)
 
@@ -153,10 +151,10 @@ func _pack_row(pack: Dictionary, price: int, top_left: Vector2) -> Dictionary:
 	add_child(label)
 
 	var tag := Vector2(x + 576.0, y)
-	var tag_node := UIKit.image("ui_tag_price", tag, PACK_TAG)
+	var tag_node := UIKit.price_tag(tag, PACK_TAG)
 	add_child(tag_node)
 	var num := PixelNumber.new()
-	num.scale_factor = 0.22
+	num.scale_factor = 0.26
 	num.max_width = PACK_TAG.x - 20.0
 	add_child(num)
 	num.set_number(price)
@@ -165,6 +163,10 @@ func _pack_row(pack: Dictionary, price: int, top_left: Vector2) -> Dictionary:
 	var hit := UIKit.hit_area(self, Rect2(Vector2(x, y - ROW_H * 0.5),
 			Vector2(COL_W, ROW_H)), "")
 	hit.pressed.connect(_toggle_pack.bind(str(pack["id"])))
+	hit.mouse_entered.connect(func() -> void:
+		Motion.to(back, "bg", back, "color:a", 0.14))
+	hit.mouse_exited.connect(func() -> void:
+		Motion.to(back, "bg", back, "color:a", 0.045))
 	return {"back": back, "box": box, "art": art, "label": label,
 			"num": num, "tag": tag, "tag_node": tag_node, "button": hit}
 
@@ -195,7 +197,7 @@ func refresh() -> void:
 			(cell[key] as CanvasItem).modulate = Color.WHITE if on \
 					else Color(0.5, 0.5, 0.58, 1.0)
 		var num: PixelNumber = cell["num"]
-		num.color = Palette.CREAM if on else Palette.RUST_L
+		num.recolor(Palette.CREAM if on else Color(0.5, 0.5, 0.58))
 		num.position = (cell["tag"] as Vector2) - num.size * 0.5
 
 

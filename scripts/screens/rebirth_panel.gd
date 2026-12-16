@@ -135,7 +135,7 @@ const NODE_COST_MAX_W := 60.0
 ## Y el rotulo del efecto, DEBAJO de la chapa (fuera de ella: dentro no cabe a un
 ## tamano legible).
 const NODE_TEXT_DY := 26.0
-const NODE_TEXT_BOX := Vector2(320, 30)
+const NODE_TEXT_BOX := Vector2(460, 30)
 ## Donde cae la MEJORA DEL CENTRO al abrir el arbol: con EL PRIMER ANILLO justo
 ## debajo de la barra. Antes se apoyaba en la barra la caja del dibujo entero, y
 ## daba lo mismo porque la caja ERA el primer anillo; ahora que el dano, la
@@ -152,6 +152,10 @@ const CENTER_Y := TREE_TOP + SkillTree.SEP.y + NODE * 0.5
 
 ## Las lineas que unen los nodos, por estado del camino.
 const LINK_W := 12.0
+## Los cuadritos que corren por una linea abierta: cuantos y cuantas veces la
+## recorren por segundo.
+const LINK_SPARKS := 3
+const LINK_SPEED := 0.35
 const LINK_DIM := Color(0.36, 0.32, 0.45)
 const LINK_OPEN := Color(Palette.GOLD_D)
 const LINK_DONE := Color(Palette.GOLD_XL)
@@ -171,7 +175,7 @@ const STATE_TINT := {
 	"owned": Color(1.0, 1.0, 1.0),
 	"ready": Color(1.22, 1.22, 1.22),
 	"poor": Color(0.72, 0.72, 0.80),
-	"locked": Color(0.42, 0.40, 0.50),
+	"locked": Color(0.58, 0.55, 0.66),
 }
 const STATE_TEXT := {
 	"owned": Palette.GOLD_XL,
@@ -183,12 +187,24 @@ const STATE_TEXT := {
 ## El lienzo de las lineas. Es una clase aparte -y no un _draw() del panel-
 ## porque las lineas van DENTRO de la vista recortada y tienen que moverse con el
 ## arrastre: pintadas en el panel se saldrian por el marco en cuanto se arrastrara.
+##
+## Debajo de cada linea va otra mas ancha y oscura (su contorno) y encima unos
+## cuadritos que corren del nodo de antes al siguiente: dicen por donde crece el
+## arbol. Se repinta cada frame, pero son una veintena de lineas.
 class TreeLines extends Control:
 	var panel: RebirthPanel = null
+	var _time := 0.0
+
+	func _process(delta: float) -> void:
+		_time += delta
+		queue_redraw()
 
 	func _draw() -> void:
 		if panel == null:
 			return
+		draw_set_transform(-position)
+		for id in panel._nodes:
+			panel._draw_glow(self, str(id), _time)
 		for n in SkillTree.NODES:
 			var req := str(n["req"])
 			if req == "":
@@ -196,7 +212,7 @@ class TreeLines extends Control:
 			var base := SkillTree.node_by_id(req)
 			if base.is_empty():
 				continue
-			panel._draw_link(self, base["pos"], n["pos"], str(n["id"]))
+			panel._draw_link(self, base["pos"], n["pos"], str(n["id"]), _time)
 
 ## La vista recortada, el mundo que se mueve dentro y los nodos dibujados, por id.
 var _view: Control
@@ -208,6 +224,14 @@ var _world: Control
 ## color que tenian al abrir el panel: comprabas el camino y seguia apagado.
 var _lines: Control = null
 var _nodes: Dictionary = {}
+## Cuanto ha crecido la linea de un nodo recien comprado, de 0 a 1, por id. El que
+## no esta aqui ya esta entero.
+var _growth: Dictionary = {}
+## Los nodos comprados con la ficha abierta, que se celebran al cerrarla.
+var _bought: Array[String] = []
+## El nodo que tiene el raton encima, o "".
+var _hovered := ""
+var _effect_size := UIKit.FONT_STEP
 ## Lo que se pulsa de la barra: el saldo, el premio, el estado, el aviso, el
 ## boton del rebirth y el numero de monedas que te llevarias.
 var _bank: PixelNumber
@@ -267,7 +291,17 @@ func _build_view() -> void:
 	_view.clip_contents = true
 	_view.mouse_filter = Control.MOUSE_FILTER_STOP
 	_view.gui_input.connect(_on_view_input)
+	_view.mouse_exited.connect(_hover.bind(""))
 	add_child(_view)
+
+	# Fondo propio y oscuro: sobre el marron del panel los nodos cerrados y sus
+	# lineas no se distinguian.
+	var back := ColorRect.new()
+	back.name = "Back"
+	back.color = Palette.NIGHT_D
+	back.size = VIEW_SIZE
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_view.add_child(back)
 
 	_world = Control.new()
 	_world.name = "World"
@@ -277,10 +311,21 @@ func _build_view() -> void:
 	var lines := TreeLines.new()
 	lines.name = "Lines"
 	lines.panel = self
-	lines.size = VIEW_SIZE
+	# Del tamano del arbol ENTERO: con el de la vista, el motor dejaba de pintar
+	# las lineas al arrastrar y los nodos del fondo se veian sueltos.
+	var caja := SkillTree.bounds().grow(NODE)
+	lines.position = caja.position
+	lines.size = caja.size
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_world.add_child(lines)
 	_lines = lines
+
+	# Un solo tamano para todos los efectos: encogiendo cada uno por su cuenta
+	# salian a 21 y a 14 en la misma fila.
+	var efectos: Array = []
+	for i in SkillTree.node_count():
+		efectos.append(SkillTree.effect_text(str(SkillTree.node_at(i)["id"])))
+	_effect_size = UIKit.row_size(efectos, NODE_TEXT_BOX.x, 21)
 
 	for i in SkillTree.node_count():
 		var node: Dictionary = SkillTree.node_at(i)
@@ -299,6 +344,7 @@ func _build_node(node: Dictionary) -> Dictionary:
 	view.name = id
 	view.size = Vector2(NODE, NODE)
 	view.position = center - view.size * 0.5
+	view.pivot_offset = view.size * 0.5
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_world.add_child(view)
 
@@ -331,8 +377,14 @@ func _build_node(node: Dictionary) -> Dictionary:
 	# dejaria ilegible. Los rotulos de dos nodos de la misma fila no se tocan
 	# porque la separacion (SkillTree.SEP) es mayor que esta caja.
 	var effect := UIKit.label_at(SkillTree.effect_text(id),
-		Vector2(NODE * 0.5, NODE + NODE_TEXT_DY), NODE_TEXT_BOX, 21, Palette.CREAM,
+		Vector2(NODE * 0.5, NODE + NODE_TEXT_DY),
+		Vector2(UIKit.text_width(SkillTree.effect_text(id), _effect_size) + 12.0,
+			NODE_TEXT_BOX.y), _effect_size, Palette.CREAM,
 		HORIZONTAL_ALIGNMENT_CENTER, 0, true)
+	# Con el color del fondo detras, para que las lineas no tachen las letras.
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = Palette.NIGHT_D
+	effect.add_theme_stylebox_override("normal", plate)
 	view.add_child(effect)
 
 	return {
@@ -343,8 +395,34 @@ func _build_node(node: Dictionary) -> Dictionary:
 
 ## Una linea entre dos nodos, con el color de lo que se puede hacer con ese
 ## camino (ver link_color).
-func _draw_link(canvas: CanvasItem, from: Vector2, to: Vector2, id: String) -> void:
-	canvas.draw_line(from, to, link_color(id), LINK_W, false)
+##
+## Una linea recien comprada CRECE desde el nodo de antes (ver _celebrate): hasta
+## que llega, lo que falta se ve del color de "se puede comprar".
+func _draw_link(canvas: CanvasItem, from: Vector2, to: Vector2, id: String,
+		time: float) -> void:
+	canvas.draw_line(from, to, Palette.OUTLINE, LINK_W + 8.0, false)
+	var color := link_color(id)
+	var grown := float(_growth.get(id, 1.0))
+	if grown < 1.0:
+		canvas.draw_line(from, to, LINK_OPEN, LINK_W, false)
+	canvas.draw_line(from, from.lerp(to, grown), color, LINK_W, false)
+	if color == LINK_DIM or grown < 1.0:
+		return
+	var spark := Palette.SHINE_HI if color == LINK_DONE else Palette.GOLD_L
+	for i in LINK_SPARKS:
+		var t := fposmod(time * LINK_SPEED + float(i) / float(LINK_SPARKS), 1.0)
+		canvas.draw_rect(Rect2(from.lerp(to, t) - Vector2(4, 4), Vector2(8, 8)), spark)
+
+
+## El halo que late detras de un nodo que se puede comprar YA: es lo unico que hay
+## que encontrar de un vistazo al abrir el arbol.
+func _draw_glow(canvas: CanvasItem, id: String, time: float) -> void:
+	if _state_of(id) != "ready":
+		return
+	var beat := 0.5 + 0.5 * sin(time * 3.5)
+	var side := NODE + 16.0 + 12.0 * beat
+	canvas.draw_rect(Rect2(_nodes[id]["center"] - Vector2(side, side) * 0.5,
+			Vector2(side, side)), Color(Palette.GOLD_XL, 0.25 + 0.25 * beat))
 
 
 ## El color de la linea de un camino: dorado el comprado, ambar el que ya se
@@ -451,11 +529,48 @@ func _on_view_input(event: InputEvent) -> void:
 				_tap(_node_at(mb.position - _offset))
 		return
 	var mm := event as InputEventMouseMotion
-	if mm == null or _drag_start == null:
+	if mm == null:
+		return
+	if _drag_start == null:
+		_hover(_node_at(mm.position - _offset))
 		return
 	_dragged += (mm.position - _last_pos).length()
 	_last_pos = mm.position
 	_set_offset(_drag_from + (mm.position - _drag_start))
+
+
+## El nodo bajo el raton crece un poco y el cursor pasa a ser la mano. Se hace aqui
+## y no con senales porque los nodos no son botones (ver la cabecera).
+func _hover(id: String) -> void:
+	if id == _hovered:
+		return
+	if _hovered != "":
+		_scale_node(_hovered, 1.0)
+	_hovered = id
+	if id != "":
+		_scale_node(id, 1.08)
+	_view.mouse_default_cursor_shape = Control.CURSOR_ARROW if id == "" \
+			else Control.CURSOR_POINTING_HAND
+
+
+func _scale_node(id: String, value: float) -> void:
+	var view: Control = _nodes[id]["view"]
+	Motion.to(view, "scale", view, "scale", Vector2.ONE * value)
+
+
+## Lo comprado se celebra al cerrar la ficha, que es cuando el arbol se vuelve a
+## ver: la linea crece hasta el nodo, el nodo late y saltan chispas.
+func _celebrate() -> void:
+	for id in _bought:
+		_growth[id] = 0.0
+		var tw := create_tween()
+		tw.tween_method(func(v: float) -> void: _growth[id] = v, 0.0, 1.0, 0.35) \
+				.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_callback(func() -> void:
+			_growth.erase(id)
+			Motion.pulse(_nodes[id]["view"], 1.25)
+			Burst.pop(_world, _nodes[id]["center"], Palette.GOLD_XL, 24, 420.0))
+	_bought.clear()
 
 
 ## El id del nodo que hay en este punto del ARBOL (no de la vista), o "" si no
@@ -508,6 +623,7 @@ func _close_card() -> void:
 		raiz.pop_overlay(_card)
 	_card = null
 	refresh()
+	_celebrate()
 
 
 ## Comprar el nodo que pide la ficha. Todo lo que puede salir mal se dice en el
@@ -530,6 +646,7 @@ func _on_buy_skill(id: String) -> void:
 		_hint("TE FALTAN %d MONEDAS" % Game.skill_missing_coins(id), Palette.RUST_L)
 		return
 	Game.buy_skill(id)
+	_bought.append(id)
 	Sound.play("sfx_tool")
 	_hint("COMPRADO: " + SkillTree.effect_text(id), Palette.GOLD_XL)
 

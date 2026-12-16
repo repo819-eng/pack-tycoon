@@ -51,6 +51,8 @@ const TITLE_FONT_PATH := "res://Sprites/font/font_title.fnt"
 ## chapa. Medido sobre ui_button_plate.png y ui_button_small.png.
 const PLATE_BODY := Vector2(0.094, 0.1875)
 const SMALL_BODY := Vector2(0.15, 0.33)
+## Donde empieza el icono de una chapa pequena, en fraccion de su ancho.
+const ICON_X := 0.10
 
 static var _font: Font = null
 static var _title_font: Font = null
@@ -319,11 +321,23 @@ static func panel(sprite_name: String, center: Vector2 = Vector2(960, 540)) -> T
 	return image(sprite_name, center, Vector2(1600, 960))
 
 
+## La cinta de los precios, en MARRON OSCURO.
+##
+## El sprite es crema y encima van digitos dorados con contorno negro: oro sobre
+## crema no se lee (GRATIS y los precios largos eran una mancha). Oscureciendo la
+## cinta el numero es lo unico que brilla, como en el contador del dinero.
+static func price_tag(center: Vector2, size: Vector2) -> TextureRect:
+	return image("ui_tag_price", center, size, Color(0.36, 0.22, 0.2))
+
+
 ## Velo oscuro detras de un panel, para que la mesa de detras se lea al borde.
 static func veil(alpha: float = 0.55) -> ColorRect:
 	var c := ColorRect.new()
 	c.color = Color(0.02, 0.015, 0.04, alpha)
-	c.size = Vector2(1920, 1080)
+	# Se pasa de la pantalla por los cuatro lados: el panel entra al 96 % (ver
+	# Motion.enter) y con el tamano justo se le verian los bordes al velo.
+	c.position = Vector2(-96, -54)
+	c.size = Vector2(1920, 1080) + Vector2(192, 108)
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	return c
 
@@ -379,8 +393,7 @@ static func plate_button(text: String, icon: String, center: Vector2,
 
 	b.button_down.connect(func() -> void: plate.texture = Sprites.tex("ui_button_plate_pressed"))
 	b.button_up.connect(func() -> void: plate.texture = Sprites.tex("ui_button_plate"))
-	b.focus_entered.connect(func() -> void: plate.modulate = Color(1.1, 1.1, 1.1))
-	b.focus_exited.connect(func() -> void: plate.modulate = Color.WHITE)
+	Motion.hover(b, plate)
 	return b
 
 
@@ -409,13 +422,18 @@ static func small_button(text: String, icon: String, center: Vector2,
 	# salia a 14 px mientras VENDER, sin icono, salia a 28, y las dos chapas
 	# parecian de dos juegos distintos. Ahora el texto empieza donde acaba el
 	# icono y el hueco se reparte con la medida de verdad.
+	#
+	# Y aun asi TIENDA y REBIRTH se quedaban a 14 al lado de un VENDER a 21. El
+	# icono pisa ahora un poco el marco (empieza en ICON_X) y al texto se le
+	# perdona el aire del ultimo caracter, que no tiene tinta (2 de cada 7 px).
 	var text_x0 := inner_x0
 	if icon != "":
-		var ih := s.y * 0.45
-		b.add_child(_icon(icon, Vector2(inner_x0 + ih * 0.5, s.y * 0.5), ih))
-		text_x0 = inner_x0 + ih + s.y * 0.08
+		var ih := s.y * 0.4
+		var icon_x := s.x * ICON_X
+		b.add_child(_icon(icon, Vector2(icon_x + ih * 0.5, s.y * 0.5), ih))
+		text_x0 = icon_x + ih + s.y * 0.04
 	if text != "":
-		var l := label(text, fit_size(text, inner_x1 - text_x0, font_size),
+		var l := label(text, fit_size(text, inner_x1 - text_x0 + 6.0, font_size),
 			Palette.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 		l.anchor_left = 0.0
 		l.anchor_right = 1.0
@@ -427,6 +445,7 @@ static func small_button(text: String, icon: String, center: Vector2,
 
 	b.button_down.connect(func() -> void: plate.texture = Sprites.tex(pressed_sprite))
 	b.button_up.connect(func() -> void: plate.texture = Sprites.tex(sprite))
+	Motion.hover(b, plate)
 	return b
 
 
@@ -457,8 +476,7 @@ static func icon_button(icon: String, center: Vector2, side: float = 96.0,
 	_paint_icon_button(b, false)
 	b.button_down.connect(func() -> void: b.modulate = Color(0.8, 0.8, 0.85))
 	b.button_up.connect(func() -> void: b.modulate = Color.WHITE)
-	b.focus_entered.connect(func() -> void: b.modulate = Color(1.2, 1.2, 1.2))
-	b.focus_exited.connect(func() -> void: b.modulate = Color.WHITE)
+	Motion.hover(b)
 	return b
 
 
@@ -510,8 +528,7 @@ static func close_button(center: Vector2, side: float = 96.0) -> Button:
 	b.pivot_offset = Vector2(s, s) * 0.5
 	b.position = center - Vector2(s, s) * 0.5
 	var tr := _fill(b, "ui_button_close")
-	b.button_down.connect(func() -> void: tr.modulate = Color(0.7, 0.7, 0.7))
-	b.button_up.connect(func() -> void: tr.modulate = Color.WHITE)
+	Motion.hover(b, tr)
 	return b
 
 
@@ -581,5 +598,6 @@ static func hit_area(parent: Control, rect: Rect2, tooltip: String = "") -> Butt
 	b.tooltip_text = tooltip
 	b.size = rect.size
 	b.position = rect.position
+	b.mouse_entered.connect(Motion.point.bind(b))
 	parent.add_child(b)
 	return b

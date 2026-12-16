@@ -8,6 +8,14 @@ extends Control
 
 signal closed()
 
+## Las tres columnas de la pantalla: icono, rotulo y control. Todas las filas
+## usan las mismas, para que los rotulos empiecen a la misma altura y ninguno se
+## meta debajo de su control (SONIDOS perdia la S debajo del deslizador).
+const ICON_X := 372.0
+const LABEL_X := 468.0
+const LABEL_W := 560.0
+const CONTROL_X := 1064.0
+
 var _music: PixelSlider
 var _sfx: PixelSlider
 var _screen_box: TextureRect
@@ -39,17 +47,17 @@ func _ready() -> void:
 
 func _build_sliders() -> void:
 	var y := 350.0
-	add_child(UIKit.art("ui_icon_music", Vector2(300, y), 0.5))
-	add_child(UIKit.label_at("MUSICA", Vector2(660, y), Vector2(440, 60), 40,
+	add_child(UIKit.art("ui_icon_music", Vector2(ICON_X, y), 0.5))
+	add_child(UIKit.label_at("MUSICA", Vector2(LABEL_X + LABEL_W * 0.5, y), Vector2(LABEL_W, 60), 35,
 			Palette.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 0, true))
-	_music = _slider(Vector2(900, y), Game.music_volume, "music")
+	_music = _slider(Vector2(CONTROL_X + 280.0, y), Game.music_volume, "music")
 	_last_sfx = Game.sfx_volume
 
 	y = 470.0
-	add_child(UIKit.art("ui_icon_sound", Vector2(300, y), 0.5))
-	add_child(UIKit.label_at("SONIDOS", Vector2(660, y), Vector2(440, 60), 40,
+	add_child(UIKit.art("ui_icon_sound", Vector2(ICON_X, y), 0.5))
+	add_child(UIKit.label_at("SONIDOS", Vector2(LABEL_X + LABEL_W * 0.5, y), Vector2(LABEL_W, 60), 35,
 			Palette.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 0, true))
-	_sfx = _slider(Vector2(900, y), Game.sfx_volume, "sfx")
+	_sfx = _slider(Vector2(CONTROL_X + 280.0, y), Game.sfx_volume, "sfx")
 
 
 func _slider(center: Vector2, value: float, which: String) -> PixelSlider:
@@ -77,11 +85,6 @@ func _build_checks() -> void:
 
 ## Una fila de casilla: icono, rotulo, casilla y su zona de clic. Devuelve la
 ## casilla, que es lo unico que hay que repintar al cambiarla.
-##
-## La casilla va a x=1050 y no a 930: el rotulo se centra en la caja de 560, que
-## llega hasta x 940, asi que a 930 la casilla se metia 58 px por debajo del
-## texto ("VENTA AUTOMATICA" mide 560 a tamano 35). A 1050 el texto acaba en 940
-## y la casilla empieza en 1002.
 func _check_row(icon: String, text: String, y: float, on: bool,
 		action: Callable) -> TextureRect:
 	# El icono va por TAMANO (128x128) y no por escala. Con art(..., 0.5) cada
@@ -89,14 +92,14 @@ func _check_row(icon: String, text: String, y: float, on: bool,
 	# ui_icon_* son de 256 (salian a 128) y currency_coin es de 512, asi que
 	# salia a 256 y tapaba media pantalla. Con el tamano fijo da igual de que
 	# medida sea el sprite.
-	add_child(UIKit.image(icon, Vector2(300, y), Vector2(128, 128)))
+	add_child(UIKit.image(icon, Vector2(ICON_X, y), Vector2(128, 128)))
 	# El rotulo tiene 17 caracteres, asi que a tamano 42 son 714 px y se saldria
 	# de la caja de 560. Con shrink=True el tamano baja hasta que quepa.
-	add_child(UIKit.label_at(text, Vector2(660, y), Vector2(560, 60), 40,
+	add_child(UIKit.label_at(text, Vector2(LABEL_X + LABEL_W * 0.5, y), Vector2(LABEL_W, 60), 35,
 			Palette.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 0, true))
-	var box := UIKit.image(_check_tex(on), Vector2(1050, y), Vector2(96, 96))
+	var box := UIKit.image(_check_tex(on), Vector2(CONTROL_X + 48.0, y), Vector2(96, 96))
 	add_child(box)
-	UIKit.hit_area(self, Rect2(Vector2(1002, y - 48.0), Vector2(96, 96))).pressed.connect(
+	UIKit.hit_area(self, Rect2(Vector2(CONTROL_X, y - 48.0), Vector2(96, 96))).pressed.connect(
 			action)
 	return box
 
@@ -105,13 +108,13 @@ func _build_language() -> void:
 	# y=790 en vez de 850: la fila de idioma era justo la que chocaba con la nota
 	# de abajo, y las dos caben dentro del interior del panel (hasta y=892).
 	var y := 790.0
-	add_child(UIKit.label_at("IDIOMA", Vector2(660, y), Vector2(440, 60), 35,
+	add_child(UIKit.label_at("IDIOMA", Vector2(LABEL_X + LABEL_W * 0.5, y), Vector2(LABEL_W, 60), 35,
 			Palette.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 0, true))
-	add_child(UIKit.image("ui_arrow_left", Vector2(880, y), Vector2(80, 80),
+	add_child(UIKit.image("ui_arrow_left", Vector2(CONTROL_X + 40.0, y), Vector2(80, 80),
 			Color(0.5, 0.5, 0.58)))
-	add_child(UIKit.label_at("ESPANOL", Vector2(1110, y), Vector2(360, 60), 35,
+	add_child(UIKit.label_at("ESPANOL", Vector2(CONTROL_X + 280.0, y), Vector2(360, 60), 35,
 			Palette.GOLD_XL, HORIZONTAL_ALIGNMENT_CENTER, 0, true))
-	add_child(UIKit.image("ui_arrow_right", Vector2(1340, y), Vector2(80, 80),
+	add_child(UIKit.image("ui_arrow_right", Vector2(CONTROL_X + 520.0, y), Vector2(80, 80),
 			Color(0.5, 0.5, 0.58)))
 
 

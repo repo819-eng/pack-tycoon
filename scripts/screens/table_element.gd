@@ -32,6 +32,8 @@ const SHADOW_SIZE := Vector2(128, 128)
 ## a 320 px el aro llega hasta 171 px del centro y el paquete se queda en 128
 ## por el lado corto.
 const RING_SIZE := Vector2(320, 320)
+## Cuanto se levanta el dibujo de la mesa con el raton encima.
+const LIFT := 12.0
 const HIT_RECT := Rect2(Vector2(20, 10), Vector2(260, 330))
 
 ## Cuanto hay que mover el raton para que un movimiento cuente como arrastre y
@@ -54,6 +56,7 @@ var bounds := Rect2()
 
 var _rng := RandomNumberGenerator.new()
 var _art: TextureRect = null
+var _shadow: TextureRect = null
 var _ring: TimerRing = null
 var _charge := 0.0
 var _total := 1.0
@@ -122,8 +125,7 @@ func _build_pack() -> void:
 
 	_art = UIKit.image(str(pack.get("art", "pack_cards")), ART_CENTER, ART_SIZE)
 	add_child(_art)
-	add_child(UIKit.image("shadow_small", SHADOW_CENTER, SHADOW_SIZE,
-			Color(1, 1, 1, 0.55)))
+	_build_shadow()
 
 	# NO HAY BARRA DE RESISTENCIA, y es a proposito: la caja ya dice como va
 	# -se agrieta en tres tramos y acaba abierta (ver _refresh_damage_art)- y una
@@ -135,9 +137,7 @@ func _build_pack() -> void:
 	# caja lo unico que hacia era tapar la mesa. Aqui manda el dibujo del sobre.
 	#
 	# La zona de clic va la ultima de todas para que el clic lo coja el boton.
-	_hit = UIKit.hit_area(self, HIT_RECT, "Abrir %s" % pack.get("name", ""))
-	_hit.pressed.connect(_on_pressed)
-	_hit.gui_input.connect(_on_hit_input)
+	_build_hit("Abrir %s" % pack.get("name", ""))
 
 
 func _build_loot() -> void:
@@ -155,15 +155,34 @@ func _build_loot() -> void:
 
 	_art = UIKit.image(str(loot.get("art", "loot_vinyl")), ART_CENTER, ART_SIZE)
 	add_child(_art)
-	add_child(UIKit.image("shadow_small", SHADOW_CENTER, SHADOW_SIZE,
-			Color(1, 1, 1, 0.55)))
+	_build_shadow()
 	# Sin chapita de valor, por lo mismo que el paquete. Lo que vale el botin se
 	# sigue diciendo en el aviso del boton y en su tarjeta de revelado.
 
-	_hit = UIKit.hit_area(self, HIT_RECT, "Vender por " + PixelNumber.format(
-			int(loot.get("value", 0))))
+	_build_hit("Vender por " + PixelNumber.format(int(loot.get("value", 0))))
+
+
+func _build_shadow() -> void:
+	_shadow = UIKit.image("shadow_small", SHADOW_CENTER, SHADOW_SIZE,
+			Color(1, 1, 1, 0.55))
+	add_child(_shadow)
+
+
+## La zona de clic, que tambien es la que levanta el objeto al pasar el raton.
+func _build_hit(tooltip: String) -> void:
+	_hit = UIKit.hit_area(self, HIT_RECT, tooltip)
 	_hit.pressed.connect(_on_pressed)
 	_hit.gui_input.connect(_on_hit_input)
+	_hit.mouse_entered.connect(_lift.bind(true))
+	_hit.mouse_exited.connect(_lift.bind(false))
+
+
+## Levanta el dibujo de la mesa (y encoge su sombra) o lo vuelve a posar. Se mueve
+## la posicion y no la escala porque la escala es de los golpes (ver _tap).
+func _lift(up: bool) -> void:
+	var y := ART_CENTER.y - ART_SIZE.y * 0.5 - (LIFT if up else 0.0)
+	Motion.to(_art, "lift", _art, "position:y", y)
+	Motion.to(_shadow, "lift", _shadow, "scale", Vector2.ONE * (0.8 if up else 1.0))
 
 
 ## Cambia el sprite del paquete segun lo danado que este. Es lo que pide el PDF:
@@ -260,9 +279,11 @@ func _tap(crit: bool) -> void:
 	_art.scale = Vector2(1.18, 0.82) if crit else Vector2(1.08, 0.92)
 	var tw := create_tween()
 	tw.tween_property(_art, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK)
-	if crit:
-		_art.modulate = Color(1.7, 1.2, 0.8)
-		create_tween().tween_property(_art, "modulate", Color.WHITE, 0.22)
+	# Un golpe tuerce la caja a un lado al azar y la hace destellar.
+	_art.rotation = deg_to_rad(9.0 if crit else 4.0) * (1.0 if _rng.randf() < 0.5 else -1.0)
+	tw.parallel().tween_property(_art, "rotation", 0.0, 0.2).set_trans(Tween.TRANS_BACK)
+	_art.modulate = Color(1.7, 1.2, 0.8) if crit else Color(1.35, 1.35, 1.35)
+	create_tween().tween_property(_art, "modulate", Color.WHITE, 0.22)
 
 
 func _process(delta: float) -> void:

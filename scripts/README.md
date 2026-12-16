@@ -30,6 +30,10 @@ ui/         las piezas de interfaz, reutilizables
                   mide la tinta de cada sprite (used_rect) para poder escalar
                   por el dibujo y no por el lienzo
   pixel_number.gd numeros grandes con los sprites num_*
+  motion.gd       las animaciones cortas: raton encima de un boton, entrada de un
+                  panel, destello del dinero. Todas con los mismos tiempos
+  burst.gd        los trozos que saltan al golpear una caja y las monedas que
+                  vuelan al contador al vender
   damage_popup.gd el numero de dano de un golpe: naranja el normal y amarillo el
                   critico (los digitos ya vienen pintados de oro, asi que el
                   color es un TINTE que los multiplica: ver la nota del fichero)

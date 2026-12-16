@@ -15,6 +15,9 @@ const GOLD := Color8(232, 128, 0)
 const GOLD_L := Color8(248, 152, 16)
 const GOLD_XL := Color8(248, 192, 0)
 const GOLD_HI := Color8(255, 216, 88)
+## Tinte de un precio que no te llega. Los digitos ya vienen pintados de oro y el
+## color los MULTIPLICA: con RUST_L salian marron oscuro y no se leian.
+const CANT_PAY := Color(1.0, 0.5, 0.45)
 const TEAL_L := Color8(88, 208, 196)
 const RUST_L := Color8(182, 80, 54)
 const NIGHT_DD := Color8(12, 9, 20)

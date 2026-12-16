@@ -21,6 +21,9 @@ extends Control
 signal resolved(action: String)
 
 const PANEL := "ui_panel_reveal"
+## El centro de la columna derecha: el de los dos botones, para que la nota, las
+## estrellas y el valor caigan justo encima.
+const RIGHT_X := 1276.0
 const ACTION_STORE := "store"
 const ACTION_SELL := "sell"
 const ACTION_LATER := "later"
@@ -76,10 +79,10 @@ func show_item(data: Dictionary) -> void:
 # --------------------------------------------------------------------------- #
 
 func _build_title() -> void:
-	# y=240 y no 140: el interior del panel empieza en y=188 (1600x960 con margen
+	# y=206 y no 140 (ni 240, que tocaba "NOTA PSA"): el interior del panel empieza en y=188 (1600x960 con margen
 	# de 9-slice de 8 px de arte = 128 px). A 140 el titulo se salia por arriba y
 	# ademas se cruzaba con "NOTA PSA", que estaba a y=200.
-	_card.add_child(UIKit.label_at("REVELADO", Vector2(960, 240), Vector2(1200, 90),
+	_card.add_child(UIKit.label_at("REVELADO", Vector2(960, 206), Vector2(1200, 90),
 			64, Palette.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 0))
 
 
@@ -145,14 +148,14 @@ func _build_object_column(rarity_id: String) -> void:
 ## panel, que en un panel de 1600x960 con margen de 8 arte-px va de x 288 a
 ## 1632 y de y 188 a 952. Pasarse se ve: el boton se salia por abajo.
 func _build_grade_column() -> void:
-	# cx=1240 y no 1290: con diez estrellas de 62 la fila media 692 px y
+	# RIGHT_X y no 1290: con diez estrellas de 62 la fila media 692 px y
 	# centrada en 1290 llegaba a 1636, cuatro pixeles por fuera del interior
-	# (1632). A 1240 y con 58 de estrella la fila ocupa 652 y entra de sobra.
-	var cx := 1240.0
+	# (1632). Con 58 de estrella la fila ocupa 652 y entra de sobra.
+	var cx := RIGHT_X
 	# La columna derecha se reparte entre 188 y 892, que es donde llega el
 	# interior del panel. Antes el boton estaba en y=860 con 160 de alto, o sea
 	# de 780 a 940: salia por debajo del marco y ademas tapaba el valor.
-	_card.add_child(UIKit.label_at("NOTA PSA", Vector2(cx, 300), Vector2(700, 50),
+	_card.add_child(UIKit.label_at("NOTA PSA", Vector2(cx, 306), Vector2(700, 50),
 			35, Palette.CREAM_D, HORIZONTAL_ALIGNMENT_CENTER, 0, true))
 
 	# El escudo (grade_badge) viene vacio a proposito: el numero se pinta encima
@@ -180,14 +183,26 @@ func _build_grade_column() -> void:
 	var x := cx - total * 0.5
 	for i in 10:
 		var tex := "grade_star_full" if i < stars else "grade_star_empty"
-		_card.add_child(UIKit.image(tex, Vector2(x + size * 0.5, 570),
-				Vector2(size, size)))
+		var star := UIKit.image(tex, Vector2(x + size * 0.5, 570), Vector2(size, size))
+		_card.add_child(star)
+		if i < stars:
+			_light_star(star, float(i) * 0.05)
 		x += size + gap
 
 
+## Las estrellas ganadas se encienden una detras de otra, de izquierda a derecha.
+func _light_star(star: TextureRect, delay: float) -> void:
+	star.scale = Vector2.ONE * 1.6
+	star.modulate.a = 0.0
+	var tw := star.create_tween().set_parallel(true)
+	tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(star, "scale", Vector2.ONE, 0.2).set_delay(0.15 + delay)
+	tw.tween_property(star, "modulate:a", 1.0, 0.1).set_delay(0.15 + delay)
+
+
 func _build_value() -> void:
-	var cx := 1290.0
-	_card.add_child(UIKit.label_at("VALOR", Vector2(cx, 680), Vector2(700, 50), 35,
+	var cx := RIGHT_X
+	_card.add_child(UIKit.label_at("VALOR", Vector2(cx, 670), Vector2(700, 50), 35,
 			Palette.CREAM_D, HORIZONTAL_ALIGNMENT_CENTER, 0))
 	# y=725: el numero mide 45 de alto, asi que a 740 llegaba hasta 762 y el
 	# boton de GUARDAR empieza en 774. Quedaban 12 px, que en pantalla son 4 y
@@ -222,7 +237,7 @@ func _build_buttons() -> void:
 	_card.add_child(guardar)
 
 	var vender := UIKit.plate_button("VENDER", "", Vector2(1462, 845),
-			Vector2(340, 170), 40)
+			Vector2(340, 170), 35)
 	vender.pressed.connect(_sell)
 	_card.add_child(vender)
 
