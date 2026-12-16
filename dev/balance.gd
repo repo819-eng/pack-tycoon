@@ -117,6 +117,8 @@ const AUTO_BUY := 0.75
 func simulate(strategy: int, seed_value: int, fixed_loot: bool = false,
 		trace: bool = false, share: float = -1.0) -> Dictionary:
 	var st: Dictionary = STRATEGIES[strategy].duplicate()
+	# Los sobres abiertos de cada tipo, que es de donde sale su nivel.
+	st["opens"] = {}
 	if share >= 0.0:
 		st["share"] = share
 	var rng := RandomNumberGenerator.new()
@@ -280,9 +282,15 @@ func _loot(levels: Array, locker: Array, pack_id: String, st: Dictionary,
 	var mult := 1.0
 	for item in locker:
 		mult += LootDB.bonus_for(item)
+	# El nivel de ese sobre, igual que en la partida (Game.pack_luck y compania).
+	var opens: Dictionary = st["opens"]
+	var pack_level := LootDB.pack_level(int(opens.get(pack_id, 0)))
+	opens[pack_id] = int(opens.get(pack_id, 0)) + 1
+	mult *= 1.0 + LootDB.PACK_LEVEL_VALUE * pack_level
 	if fixed_loot:
 		return int(round(LootDB.pack_payout(pack_id) * mult))
-	var loot := LootDB.roll_pack(rng, pack_id, LootDB.luck(levels), mult)
+	var loot := LootDB.roll_pack(rng, pack_id,
+			LootDB.luck(levels) * (1.0 + LootDB.PACK_LEVEL_LUCK * pack_level), mult)
 	# El armario: el que lo mira expone los mejores vinilos que ha encontrado
 	# -los vinilos son el tipo que sube el DINERO-, hasta llenar sus huecos.
 	if bool(st["locker"]) and LootDB.item_level(levels, "armario") > 0 \

@@ -838,9 +838,8 @@ consulta `index.tsv` y carga lo que pone. Y los coloca `UIKit`
 (`../scripts/ui/ui_kit.gd`), que es quien sabe si algo va a `square()` (arte de
 512, escalado ×512) o a `art()` (arte de 256, escalado sobre su tamaño real).
 
-Excepción: el anillo de espera **no** se pinta con `ui_timer_fill`, que es solo
-un cuarto de anillo. `../scripts/ui/timer_ring.gd` lo dibuja celda a celda sobre
-la misma rejilla de `ui_timer_track`, y `ui_timer_fill` queda sin usar de momento.
+Excepción: el anillo de espera (`ui_timer_track` y `ui_timer_fill`) ya no se usa
+en el juego: la espera se dibuja con una barra (`../scripts/ui/charge_bar.gd`).
 
 Y la fuente no pasa por el índice: `font_pack.fnt` va como `default_font` del
 tema (`../scenes/ui/game_theme.tres`), y `UIKit` la carga por `res://` porque

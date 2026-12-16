@@ -382,6 +382,13 @@ func _close_card() -> void:
 ## Comprar el siguiente nivel de un item. Es tambien lo que hace el boton
 ## COMPRAR de la ficha: quien compra es la tienda siempre, no la ficha.
 func _on_item(index: int) -> void:
+	buy(index)
+	refresh()
+
+
+## La compra en si. Es estatica porque tambien compra la pestana MEJORAS del panel
+## de la izquierda (ver UpgradeList), y las dos tienen que cobrar y avisar igual.
+static func buy(index: int) -> void:
 	var cost := Game.item_cost(index)
 	if cost < 0:
 		Sound.play("sfx_error")
@@ -396,7 +403,6 @@ func _on_item(index: int) -> void:
 	Sound.play("sfx_tool")
 	Game.notice.emit("COMPRADO" if Game.item_max_level(index) <= 1
 			else "+1 NIVEL", Palette.GOLD_XL)
-	refresh()
 
 
 func _close() -> void:

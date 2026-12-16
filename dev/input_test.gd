@@ -69,22 +69,20 @@ func _run() -> void:
 		"JUGAR cambia a la pantalla de partida")
 
 	print("Partida:")
-	var shop := _find_button(_main._current, "TIENDA")
-	_check(shop != null, "el boton TIENDA existe")
-	_check(_click(shop), "el clic en TIENDA llega al boton")
-	await _frames(3)
-	_check(_main.has_veil(), "TIENDA abre su panel")
-
-	# La tienda en cajas y su ficha. Es el camino entero con el raton: el clic en
-	# la caja abre la ficha del item, y desde la ficha se compra. El dinero se pone
-	# a mano porque una partida nueva no llega a las tijeras (540).
+	# La pestana MEJORAS y la ficha de un item. Es el camino entero con el raton: la
+	# pestana, el clic en la fila (que abre la ficha) y la compra desde la ficha. El
+	# dinero se pone a mano porque una partida nueva no llega a las tijeras (540).
 	Game.money = 100000
-	var caja := _find_tooltip(_main._veil_host, "Ver ficha de TIJERAS")
-	_check(caja != null, "cada item de la tienda se dibuja como una caja")
-	_check(_click(caja), "el clic en la caja llega al boton")
+	var pestana := _find_button(_main._current, "MEJORAS")
+	_check(pestana != null, "la pestana MEJORAS existe")
+	_check(_click(pestana), "el clic en MEJORAS llega al boton")
+	await _frames(3)
+	var caja := _find_tooltip(_main._current, "Mejorar TIJERAS")
+	_check(caja != null, "cada item tiene su fila")
+	_check(_click(caja), "el clic en la fila llega al boton")
 	await _frames(3)
 	var ficha := _main._overlay_host.get_child(0)
-	_check(ficha != null, "y abre la ficha del item encima de la tienda")
+	_check(ficha != null, "y abre la ficha del item")
 	if ficha != null:
 		var nivel_antes: int = Game.item_level(0)
 		var comprar := _find_button(ficha, "COMPRAR")
@@ -98,14 +96,9 @@ func _run() -> void:
 			_check(_click(cerrar_ficha), "el clic en cerrar de la ficha llega al boton")
 			await _frames(3)
 		_check(_main._overlay_host.get_child_count() == 0, "y la ficha se quita de encima")
-		_check(_main.has_veil(), "sin cerrar la tienda que hay detras")
-
-	# El boton de cerrar no tiene texto: se busca por su tooltip.
-	var close := _find_tooltip(_main._veil_host, "Cerrar")
-	_check(close != null, "el panel trae boton de cerrar")
-	if close != null and _click(close):
-		await _frames(3)
-		_check(not _main.has_veil(), "el boton de cerrar cierra el panel")
+	var sobres := _find_button(_main._current, "SOBRES")
+	_check(sobres != null and _click(sobres), "la pestana SOBRES devuelve la lista")
+	await _frames(3)
 
 	# La mesa: el clic que abre un paquete. Es la interaccion principal del
 	# juego y va por otro camino distinto al de las chapas (el elemento de la
@@ -182,6 +175,22 @@ func _run() -> void:
 	_check(botin.state == TableElement.State.LOOT,
 		"soltar tras arrastrar no vende el botin")
 	_check(game.table_count() == 1, "el objeto arrastrado sigue en la mesa")
+
+	print("Papelera:")
+	# El arrastre entero con el raton, de la mesa a la papelera.
+	var saldo: int = Game.money
+	var papelera: Vector2 = game.TRASH_RECT.get_center()
+	_drag(botin.get_global_rect().get_center(), papelera)
+	await _wait(0.4)
+	_check(game.table_count() == 1 and game.TABLE_RECT.encloses(botin.get_rect()),
+		"sin comprarla, lo que se suelta ahi vuelve a la mesa")
+	Game.money += LootDB.TRASH_COSTS[0]
+	_check(Game.buy_trash(), "se compra la papelera")
+	var vale := int(botin.loot["value"])
+	_drag(botin.get_global_rect().get_center(), papelera)
+	await _wait(0.4)
+	_check(game.table_count() == 0, "con ella, el objeto se tira")
+	_check(Game.money == saldo + vale, "y el botin paga lo que vale")
 
 	print("Zona de sobres:")
 	var celdas: Array = game._pack_cells

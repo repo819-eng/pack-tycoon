@@ -56,45 +56,27 @@ derecha. En 10 segundos se ve la pantalla de inicio con JUGAR y AJUSTES.
    | **ZAPATILLAS** | 1.900 | 100.000 | 4.000.000 |
    | **ELECTRÓNICA** | 6.000 | 250.000 | 10.000.000 |
 
-   La columna **tiene scroll**: doce filas de 260 px son 3120 px de lista en una
-   ventana de 752, así que la columna es una ventana a la lista larga (rueda del
-   ratón o la barra, fina y atenuada) en vez de doce filas apinadas. En la
-   ventana se ven casi tres filas. La columna es ancha lo que le deja la mesa:
-   ensancharla pedía rehacer la mesa y su fondo, así que todo lo que creció
-   (dibujo, nombre y precio, un 50 % más grandes) creció hacia abajo, y el scroll
-   es el precio que se paga por eso.
+   La columna es el **panel de la izquierda** (`SIDE` en `game.gd`), y lleva de
+   arriba abajo: el dinero y las monedas de rebirth, la barra de lo que falta para
+   el rebirth, dos pestañas (**SOBRES** y **MEJORAS**), la lista y las chapas
+   **ARMARIO** y **REBIRTH**. Tiene un fondo opaco (`PackBackdrop`): sobre los
+   estantes de la trastienda los precios de ocho cifras no se leían.
 
-   Cada fila va en **dos líneas**: el **nombre** arriba en crema, a lo ancho de
-   toda la columna, y debajo el hueco del sobre con la chapita del precio al
-   lado. El nombre estuvo a la derecha del dibujo y ahí no había forma de
-   agrandarlo: al lado del hueco del dibujo quedaban menos de 300 px, y «ELECTRÓNICA 3»
-   ocupa 273 px ya a tamaño 21 (la fuente mide 7 px de ancho por carácter a
-   tamaño 7). Con el nombre arriba cabe a 28 sin tocar el dibujo.
+   Los sobres van en tres **catálogos** (BÁSICO, ORO y LUJO), uno por escalón. Cada
+   fila lleva el dibujo, el nombre, el precio en su cinta y el **nivel** de ese
+   sobre. Las filas de las dos pestañas salen de las mismas piezas (`SideRow`), así
+   que miden y responden al ratón igual: la tarjeta se enciende (dorada si te llega
+   el dinero, rojiza si no) y crece el dibujo. Lo que no cabe se baja con la rueda.
 
-   Cada sobre va en su **tarjeta**, con 16 px de aire hasta la siguiente. Al pasar
-   el ratón se enciende (dorada si te llega el dinero, rojiza si no) y crece el
-   dibujo. La cinta del precio es **marrón oscuro** (`UIKit.price_tag`): los
-   dígitos son dorados y sobre la cinta crema del sprite no se leían.
+   **Cada tipo de sobre sube de nivel** con los que abres de él (5, 15, 30… hasta
+   400 para el nivel 10). Cada nivel suma un 5 % al valor de su botín y un 3 % a la
+   suerte, solo para ese sobre, y se pierde con el rebirth
+   (`LootDB.PACK_LEVEL_*`).
 
-   La chapita del precio es **alta a propósito**, no solo ancha: el dibujo de la
-   cinta solo pinta una banda en medio (un 59 % del alto con el que se estira, ver
-   `PACK_TAG_INK`), así que con la chapa baja el número se salía por arriba y por
-   abajo y se leía *encima* de la cinta. El smoke test compara el precio contra la
-   **banda**, no contra el hueco del sprite.
-
-   El hueco del sobre es un cuadrado oscuro sin marco con el **dibujo del sobre
-   escalado por su dibujo** (`UIKit.fit_art` mide la tinta con
-   `Sprites.used_rect`), de forma que los cuatro tipos llenan su hueco aunque
-   ocupen trozos muy distintos del lienzo de 512 (las cartas 256×496, las
-   zapatillas 480×272) — con el marco de ranura que había antes, dentro quedaba
-   siempre un hueco de más.
-
-   Detrás de todo eso va un **fondo negro opaco** (`PackBackdrop`, un `ColorRect`
-   sin alfa). La columna estuvo sin fondo, y sobre las monedas, las cajas y los
-   estantes claros de la trastienda los nombres y los precios de ocho y nueve
-   cifras no había quien los leyera: con un fondo propio, la columna es una
-   tienda y no un texto pegado al decorado. La raya dorada de su borde derecho
-   (`PackEdge`) es la misma que separa la barra de arriba de la mesa.
+   La cinta del precio es **marrón oscuro** (`UIKit.price_tag`): los dígitos son
+   dorados y sobre la cinta crema del sprite no se leían. El smoke test compara el
+   precio contra la **banda** pintada (`PACK_TAG_INK`), no contra el hueco del
+   sprite.
 
    El **SOBRES** del primer escalón es gratis en cualquier momento de la partida
    (su chapita pone GRATIS): además del sobre con el que se empieza, es el seguro
@@ -224,7 +206,7 @@ los cuatro stats, y con el armario lleno el jugador ya nota que trabaja.
 
 En la pantalla de partida **no hay inventario**: la tira de abajo es **la
 vitrina** (los objetos expuestos de un vistazo, y cada hueco abre el panel), y la
-chapa **ARMARIO** de la barra de arriba va pegada a las dos automatizaciones, que
+chapa **ARMARIO** está al pie del panel de la izquierda, junto al REBIRTH, que
 son las tres cosas que se encienden y se miran de reojo mientras la mesa trabaja.
 Dentro del panel está lo que hace falta para decidir: **el inventario a la
 izquierda** (50 huecos, con scroll) y **las vitrinas a la derecha**, con la suma
@@ -239,21 +221,10 @@ la columna del inventario entre su rótulo y los huecos. El objeto vendido sale 
 que enseña su hueco. Las vitrinas no se venden así: lo expuesto vuelve antes al
 inventario, que es la regla que ya tenía.
 
-La **barra de arriba** lleva, de izquierda a derecha: el dinero con su moneda, el
-**contador de monedas de rebirth** (el cerdito dorado y su número), el contador de
-la mesa, los tres iconos (apertura automática, compra automática y armario), el
-**VENDER**, la **TIENDA** y el **REBIRTH**, con los ajustes en el extremo. La
-chapa del REBIRTH es **del mismo tamaño que la de TIENDA** (256 px de ancho, con
-el cerdito al lado de la palabra) y las monedas de rebirth tienen **contador
-propio en la barra**, no solo dentro del árbol de mejoras: son la moneda con la
-que se compra ese árbol, así que hay que saber cuántas quedan **sin abrir nada**. Como la barra ya iba justa, el grupo de la
-derecha se corrió otra vez a la izquierda: los tres iconos están a 808/904/1000,
-el VENDER a 1156, la TIENDA a 1400 y el REBIRTH a 1672; el dinero se ancla a 128
-con 252 px de tope, el cerdito es **del mismo tamaño que la moneda del dinero** y
-va **pegado al último dígito** (se recoloca cada vez que el contador gana o
-pierde una cifra, así que no flota en medio de la barra cuando hay poco dinero), y
-el contador de la mesa pasó a 24 px de letra en una caja de 192 a x 656 para no
-tocarlos.
+La **barra de encima de la mesa** lleva solo lo que se hace con ella: los huecos
+(MESA 3/8), las dos automatizaciones con su nombre al lado y **VENDER**. Los
+ajustes van solos en la esquina. El dinero y las monedas de rebirth están en la
+cabecera del panel de la izquierda.
 
 Los objetos que salen de los sobres caen en la mesa **repartidos y con aire**: se
 recorre la mesa entera en una rejilla y se elige uno de los sitios que no pisan a
@@ -263,7 +234,7 @@ puntos al azar y salían tres objetos encima de otro con media mesa vacía al la
 
 ### El rebirth y el árbol de mejoras
 
-El rebirth está en la **barra de la partida, pegada a la TIENDA**, y no en el menú:
+El rebirth está al **pie del panel de la izquierda**, y no en el menú:
 es la otra cosa que se hace «cuando se para» (vender, entrar en la tienda y
 reiniciar la partida), y además es algo que se hace jugando, porque el requisito
 —el dinero— se junta dentro de la partida. El **menú no tiene nada de esto** —es
@@ -535,22 +506,12 @@ fuente de mapa de bits de 57 glifos con contorno incluido, que va como
 (`scaling_mode=1` + `UIKit.FONT_STEP`), asi que nunca sale borrosa. Las dos
 fuentes salen de los mismos patrones 5x7 de `tools/font_patterns.py`.
 
-**El anillo de espera se dibuja en tiempo real.** El sprite `ui_timer_fill` es
-solo un cuarto de anillo (el generador lo hizo así a propósito: "el juego lo gira
-cuatro veces"), y estirarlo deforma el chaflán. `TimerRing` pinta en su lugar
-celda a celda sobre la misma rejilla de 16×16 del sprite `ui_timer_track`, con
-los mismos colores. Sale un anillo pixel a pixel de verdad.
+**La espera se ve en una barra debajo del paquete** (`ChargeBar`). Antes era un
+anillo alrededor, más grande que la propia caja, y tapaba la mesa con un círculo.
 
-**El anillo se dibuja DETRÁS del paquete**, y ese es el arreglo, no un detalle.
-El sprite `ui_timer_track` es un disco con un agujero: medido píxel a píxel, su
-banda pintada va de 36 a 137 px de un lienzo de 256. El paquete, además, no es un
-cuadrado: su parte pintada es un rectángulo de 128×248 **centrado en el mismo
-punto** que el anillo. Puesto delante, la banda del anillo cruza el paquete de
-lado a lado lo grande que sea (era el fallo que se veía: el círculo tapaba el
-paquete entero). Detrás, el paquete se come la mitad de dentro del anillo y solo
-se ven los arcos que sobresalen por los lados, que es lo que se quiere de un
-anillo de espera. Hay un check que lo fija: el anillo tiene que ir *antes* que el
-dibujo en el árbol.
+**Los avisos van en una placa opaca al pie de la pantalla** (`MainRoot`), por
+encima de cualquier panel: sueltos a media altura caían sobre los títulos y los
+precios y no se leía ninguna de las dos cosas.
 
 ---
 
@@ -730,6 +691,19 @@ sin comerse el dinero que hace falta para sobres: por eso el óptimo de gasto se
 movió del 12 % al 20 % de golpe. El informe entero (la mediana, el 80 % central,
 lo que paga cada sobre y cuánto tarda cada escalón) sale al ejecutarlo, y
 `dev/README.md` explica cómo se lee.
+
+## La papelera
+
+Debajo de la esquina derecha de la mesa. Se compra y se mejora en la pestaña
+**MEJORAS** (cinco niveles, de 1.500 a 400.000) y se usa **arrastrando** encima lo
+que no se quiere:
+
+- un **sobre sin abrir** devuelve una parte de su precio: 25, 35, 45, 55 o 65 %.
+  Nunca el 100 %, que haría gratis equivocarse (`LootDB.TRASH_RATES`).
+- el **botín** se vende por lo que vale, igual que con un clic.
+
+Se pierde con el rebirth, como los items. Lo que se suelta fuera de la papelera
+vuelve solo a la mesa.
 
 ---
 

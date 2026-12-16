@@ -30,6 +30,7 @@ ui/         las piezas de interfaz, reutilizables
                   mide la tinta de cada sprite (used_rect) para poder escalar
                   por el dibujo y no por el lienzo
   pixel_number.gd numeros grandes con los sprites num_*
+  side_row.gd     las filas del panel de la izquierda, para sus dos pestanas
   motion.gd       las animaciones cortas: raton encima de un boton, entrada de un
                   panel, destello del dinero. Todas con los mismos tiempos
   burst.gd        los trozos que saltan al golpear una caja y las monedas que
@@ -38,10 +39,11 @@ ui/         las piezas de interfaz, reutilizables
                   critico (los digitos ya vienen pintados de oro, asi que el
                   color es un TINTE que los multiplica: ver la nota del fichero)
   pixel_slider.gd deslizador con los sprites ui_slider_*
-  timer_ring.gd   el anillo de la espera
+  charge_bar.gd   la barra de la espera, debajo del paquete
 
 screens/    una clase por pantalla
   menu.gd           el menu de inicio
+  upgrade_list.gd   la pestana MEJORAS: los items y la papelera, en filas
   game.gd           la partida: la mesa, la columna de sobres (con scroll y sus
                     constantes PACK_*), el bucle y las automatizaciones
   shop_panel.gd     la tienda: los diez items como CAJAS en rejilla, y el clic

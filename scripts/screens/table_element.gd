@@ -18,6 +18,10 @@ signal sold(value: int, at: Vector2)
 ## critico o no. Lo pinta quien tiene la capa de los avisos (ver game.gd,
 ## _on_element_damaged()), que es el mismo que pinta los avisos de venta.
 signal damaged(amount: float, crit: bool)
+## Se esta arrastrando (o se ha soltado) con el raton en este punto. Quien tiene la
+## mesa mira si cae en la papelera.
+signal dragged(point: Vector2)
+signal dropped(point: Vector2)
 
 enum State { CLOSED, OPENING, OPENED, LOOT }
 
@@ -26,12 +30,8 @@ const ART_CENTER := Vector2(150, 140)   # centro del sprite, en coordenadas suya
 const SHADOW_CENTER := Vector2(150, 268)
 const ART_SIZE := Vector2(256, 256)     # el 512 del catalogo a la mitad
 const SHADOW_SIZE := Vector2(128, 128)
-## Tamano del anillo de espera. Tiene que ser bastante mas grande que el dibujo
-## del paquete para que se le vea la vuelta por fuera (ver _build_pack()): el
-## sprite ui_timer_track dibuja su banda de 2,3 a 8,5 celdas de radio, o sea que
-## a 320 px el aro llega hasta 171 px del centro y el paquete se queda en 128
-## por el lado corto.
-const RING_SIZE := Vector2(320, 320)
+## La barra de la espera, debajo del paquete y de su mismo ancho.
+const BAR := Rect2(86, 280, 128, 20)
 ## Cuanto se levanta el dibujo de la mesa con el raton encima.
 const LIFT := 12.0
 const HIT_RECT := Rect2(Vector2(20, 10), Vector2(260, 330))
@@ -53,11 +53,14 @@ var max_hp: float = 1.0
 ## coloca dentro es el propio elemento, y quien lo pide lo recorta el.
 ## La pone quien lo crea (game.gd), que es quien sabe donde esta la mesa.
 var bounds := Rect2()
+## Hasta donde llega MIENTRAS se arrastra, si es mas que la mesa: con papelera, se
+## puede sacar de ella para tirarlo. Al soltar fuera, vuelve solo a la mesa.
+var reach := Rect2()
 
 var _rng := RandomNumberGenerator.new()
 var _art: TextureRect = null
 var _shadow: TextureRect = null
-var _ring: TimerRing = null
+var _bar: ChargeBar = null
 var _charge := 0.0
 var _total := 1.0
 var _busy := false
@@ -106,26 +109,14 @@ func setup_loot(item: Dictionary) -> void:
 
 
 func _build_pack() -> void:
-	# El ANILLO VA DELANTE DE TODO MENOS DEL PAQUETE, y es justo lo que hace que
-	# no lo tape. El sprite ui_timer_track es un disco con un agujero en medio:
-	# medido pixel a pixel, su banda pintada va de 2,3 a 8,5 celdas de radio (36
-	# a 137 px de un lienzo de 256), o sea un aro de mas de seis celdas de grosor.
-	# Y el paquete no es un cuadrado: su parte pintada es un rectangulo de 128x248
-	# centrado en el mismo sitio que el aro. Con el aro delante, su banda cruza el
-	# paquete de lado a lado y lo tapa (era el fallo que se veia). Detras, el
-	# paquete se come la mitad de dentro del aro y solo quedan a la vista los
-	# arcos que sobresalen por los lados, que es como tiene que leerse un anillo
-	# de espera: rodeando al paquete, no encima.
-	_ring = TimerRing.new()
-	_ring.size = RING_SIZE
-	_ring.position = ART_CENTER - RING_SIZE * 0.5
-	_ring.progress = 0.0
-	_ring.modulate.a = 0.0
-	add_child(_ring)
-
+	_bar = ChargeBar.new()
+	_bar.position = BAR.position
+	_bar.size = BAR.size
+	_bar.modulate.a = 0.0
 	_art = UIKit.image(str(pack.get("art", "pack_cards")), ART_CENTER, ART_SIZE)
 	add_child(_art)
 	_build_shadow()
+	add_child(_bar)
 
 	# NO HAY BARRA DE RESISTENCIA, y es a proposito: la caja ya dice como va
 	# -se agrieta en tres tramos y acaba abierta (ver _refresh_damage_art)- y una
@@ -224,7 +215,7 @@ func start_opening() -> bool:
 	# El rasgado va aqui y no en el clic: asi suena tambien cuando abre la
 	# automatizacion, que es la mitad de las aperturas de una partida larga.
 	Sound.play("sfx_rip")
-	_ring.modulate.a = 1.0
+	_bar.modulate.a = 1.0
 	set_process(true)
 	_tap(false)
 	return true
@@ -292,7 +283,7 @@ func _process(delta: float) -> void:
 		return
 	_charge += delta
 	var p := clampf(_charge / _total, 0.0, 1.0)
-	_ring.progress = p
+	_bar.progress = p
 	if p >= 1.0:
 		# Un ciclo completo es un golpe. La vida no baja de golpe, pero sube
 		# otra vez la carga: por eso hacen falta varios ciclos para abrir.
@@ -341,8 +332,8 @@ func _strike() -> void:
 	# una tirada encadenando ciclos.
 	state = State.CLOSED
 	set_process(false)
-	_ring.progress = 0.0
-	_ring.modulate.a = 0.0
+	_bar.progress = 0.0
+	_bar.modulate.a = 0.0
 
 
 ## Dano externo (los Pinchos) sin pasar por la carga del boton. Si rompe la caja
@@ -420,11 +411,17 @@ func _on_hit_input(event: InputEvent) -> void:
 			_raise()
 		else:
 			_dragging = false
+			if _travelled > DRAG_SLOP:
+				dropped.emit(_point(mb.position))
+				if not is_queued_for_deletion():
+					Motion.to(self, "back", self, "position", _inside(position, bounds), 0.2)
 	elif event is InputEventMouseMotion and _dragging:
 		var mm := event as InputEventMouseMotion
 		var d := _point(mm.position) - _drag_from_mouse
 		_travelled = maxf(_travelled, d.length())
-		_move_to(_drag_from_pos + d)
+		position = _inside(_drag_from_pos + d, reach if reach.has_area() else bounds)
+		if _travelled > DRAG_SLOP:
+			dragged.emit(_point(mm.position))
 
 
 ## El punto del raton del evento, en coordenadas del viewport.
@@ -442,13 +439,11 @@ func _point(local: Vector2) -> Vector2:
 
 ## Pone el objeto en un punto de la mesa, sin dejarlo salir de ella.
 func _move_to(p: Vector2) -> void:
-	var wanted := p
-	if bounds.size.x > 0.0 and bounds.size.y > 0.0:
-		wanted.x = clampf(wanted.x, bounds.position.x,
-				bounds.position.x + bounds.size.x - size.x)
-		wanted.y = clampf(wanted.y, bounds.position.y,
-				bounds.position.y + bounds.size.y - size.y)
-	position = wanted
+	position = _inside(p, bounds)
+
+
+func _inside(p: Vector2, area: Rect2) -> Vector2:
+	return p.clamp(area.position, area.end - size) if area.has_area() else p
 
 
 ## El que se esta moviendo pasa al frente. Sin esto, arrastrar un objeto de
@@ -487,6 +482,11 @@ func sell_instant() -> int:
 	var value := int(loot.get("value", 0))
 	queue_free()
 	return value
+
+
+## Para la papelera: ¿es un sobre que todavia no se ha roto?
+func is_unopened() -> bool:
+	return not _busy and (state == State.CLOSED or state == State.OPENING)
 
 
 func is_waiting_pack() -> bool:

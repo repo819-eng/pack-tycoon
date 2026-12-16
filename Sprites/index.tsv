@@ -344,11 +344,14 @@ tool_scissors	tools/tool_scissors.png
 ui_arrow_left	ui/controls/ui_arrow_left.png
 ui_arrow_right	ui/controls/ui_arrow_right.png
 ui_button_close	ui/controls/ui_button_close.png
+ui_button_green	ui/controls/ui_button_green.png
 ui_button_plate	ui/controls/ui_button_plate.png
 ui_button_plate_pressed	ui/controls/ui_button_plate_pressed.png
+ui_button_purple	ui/controls/ui_button_purple.png
 ui_button_sell	ui/controls/ui_button_sell.png
 ui_button_small	ui/controls/ui_button_small.png
 ui_button_small_pressed	ui/controls/ui_button_small_pressed.png
+ui_button_teal	ui/controls/ui_button_teal.png
 ui_checkbox_off	ui/controls/ui_checkbox_off.png
 ui_checkbox_on	ui/controls/ui_checkbox_on.png
 ui_icon_achievement	ui/icons/ui_icon_achievement.png
@@ -363,6 +366,8 @@ ui_icon_plus	ui/icons/ui_icon_plus.png
 ui_icon_settings	ui/icons/ui_icon_settings.png
 ui_icon_shop	ui/icons/ui_icon_shop.png
 ui_icon_sound	ui/icons/ui_icon_sound.png
+ui_icon_trash	ui/icons/ui_icon_trash.png
+ui_icon_trash_open	ui/icons/ui_icon_trash_open.png
 ui_icon_vitrine	ui/icons/ui_icon_vitrine.png
 ui_panel_reveal	ui/panels/ui_panel_reveal.png
 ui_panel_settings	ui/panels/ui_panel_settings.png

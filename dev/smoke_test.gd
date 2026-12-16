@@ -694,6 +694,67 @@ func _check_dentro_de(what: String, hijo: Control, padre: Control) -> void:
 		print("         numero en ", str(b), " y la chapa es ", str(a))
 
 
+## Abrir muchos sobres de un tipo sube SU nivel, y solo el suyo.
+func _prueba_niveles_de_sobre() -> void:
+	var antes := Game.to_dict().duplicate(true)
+	Game.pack_opens = {}
+	var subidas := 0
+	for i in LootDB.PACK_LEVEL_OPENS[0]:
+		if Game.register_opened("cards"):
+			subidas += 1
+	_check("a los %d sobres abiertos se sube al nivel 1, una vez" % LootDB.PACK_LEVEL_OPENS[0],
+		Game.pack_level("cards") == 1 and subidas == 1)
+	_check("los demas sobres siguen en el nivel 0", Game.pack_level("vinyls") == 0)
+	_check("el nivel sube el valor y la suerte de ese sobre",
+		Game.pack_value_multiplier("cards") > Game.pack_value_multiplier("vinyls")
+		and Game.pack_luck("cards") > Game.pack_luck("vinyls"))
+	_check("el nivel tiene tope", LootDB.pack_level(1 << 30) == LootDB.PACK_LEVEL_OPENS.size()
+		and LootDB.pack_level_progress(1 << 30) == 1.0)
+	var guardado: Dictionary = JSON.parse_string(JSON.stringify(Game.to_dict()))
+	Game.pack_opens = {}
+	Game._apply(guardado)
+	_check("los niveles se guardan y se recuperan", Game.pack_level("cards") == 1)
+	guardado["pack_opens"] = {"cards": -5, "no_existe": 99}
+	guardado["trash_level"] = 99
+	Game._apply(guardado)
+	_check("un guardado raro no rompe ni los niveles ni la papelera",
+		Game.pack_level("cards") == 0 and not Game.pack_opens.has("no_existe")
+		and Game.trash_level == LootDB.TRASH_COSTS.size())
+	Game._apply(antes)
+
+
+## La papelera: se compra, devuelve una parte (nunca todo) y no toca lo que se
+## suelta fuera de ella.
+func _prueba_papelera(g: Node) -> void:
+	var antes := Game.to_dict().duplicate(true)
+	var dentro: Vector2 = g.TRASH_RECT.get_center()
+	Game.trash_level = 0
+	Game.money = 0
+	_check("sin dinero no se compra la papelera", not Game.buy_trash())
+	var el: TableElement = g._spawn_pack("vinyls")
+	g._on_dropped(dentro, el)
+	_check("sin papelera, soltar ahi no tira nada", g.table_count() == 1)
+	Game.money = LootDB.TRASH_COSTS[0]
+	_check("con dinero si, y se cobra", Game.buy_trash() and Game.money == 0)
+	g._on_dropped(Vector2(1000, 400), el)
+	_check("soltar en la mesa no tira nada", g.table_count() == 1)
+	g._on_dropped(dentro, el)
+	_check("soltar en la papelera quita el sobre y devuelve su parte",
+		g.table_count() == 0 and Game.money == Game.trash_refund("vinyls") and Game.money > 0)
+	var el2: TableElement = g._spawn_loot(LootDB.roll_pack(RandomNumberGenerator.new(), "cards"))
+	var valor := int(el2.loot["value"])
+	Game.money = 0
+	g._on_dropped(dentro, el2)
+	_check("el botin se vende por lo que vale", g.table_count() == 0 and Game.money == valor)
+	var siempre_menos := true
+	for tasa in LootDB.TRASH_RATES:
+		siempre_menos = siempre_menos and tasa < 1.0
+	_check("la papelera nunca devuelve el precio entero", siempre_menos)
+	Game._apply(antes)
+	Game.items_changed.emit()
+	Game.money_changed.emit(Game.money)
+
+
 ## Hasta que nivel se compra cada item en el bloque de numeros extremos: todos
 ## al tope menos el ultimo, que se queda uno por debajo para que su chapa siga
 ## enseñando el precio mas largo de la tienda.
@@ -843,12 +904,24 @@ func _run() -> void:
 		g._money.get_global_rect().end.x < _dibujo(cerdito).position.x - 8.0
 		and g._rebirth_count.get_global_rect().end.x
 			< g._table_label.get_global_rect().position.x - 8.0)
-	# LA CHAPA DEL REBIRTH, DEL TAMANO DE LA TIENDA Y CON EL CERDITO. Antes era
-	# una chapa pequeña sin icono, y al lado de la tienda se leia como un boton
-	# secundario cuando es la otra forma de parar la partida.
-	var tienda := _boton_de(g, "TIENDA")
-	_check("la chapa del rebirth es del tamano de la tienda",
-		tienda != null and g._rebirth_btn.size == tienda.size)
+	# Las dos puertas del pie del panel van iguales, y el cerdito al lado de la
+	# palabra.
+	var armario_btn := _boton_de(g, "ARMARIO")
+	_check("la chapa del rebirth es del tamano de la del armario",
+		armario_btn != null and g._rebirth_btn.size == armario_btn.size)
+	# Las dos pestanas: una lista a la vista cada vez, y la de mejoras con una fila
+	# por item.
+	_check("se empieza en la pestana de sobres",
+		g._pack_scroll.visible and not g._items.view.visible)
+	g._show_tab(g.Tab.ITEMS)
+	_check("MEJORAS cambia la lista", g._items.view.visible and not g._pack_scroll.visible)
+	_check("y trae una fila por item", g._items.cells.size() == LootDB.item_count())
+	g._show_tab(g.Tab.PACKS)
+	_prueba_niveles_de_sobre()
+	_prueba_papelera(g)
+	# La barra de la meta no se sale de su hueco ni con dinero de sobra.
+	_check("la barra del rebirth no se sale de su hueco",
+		g._goal_fill.size.x <= g.SIDE_BAR.size.x)
 	_check("y lleva el cerdito al lado de la palabra",
 		_usa_sprite(g._rebirth_btn, "currency_piggy"))
 	# Y el rotulo del dano sigue quitado: es un numero que no se consulta en
@@ -872,7 +945,7 @@ func _run() -> void:
 		and LootDB.pack_at(11)["name"] == "ELECTRONICA LUJO")
 	_check("el que mas cuesta es el de diez millones",
 		LootDB.pack_at(LootDB.pack_count() - 1)["price"] == 10000000)
-	# El nombre mas largo tiene que caber a 28 en la caja del nombre. Si no,
+	# El nombre mas largo tiene que caber a 21 en la caja del nombre. Si no,
 	# UIKit.row_size encoge los DOCE a la vez y el "SOBRES" de arriba se queda
 	# enano: es facil de romper sin querer (basta bautizar un escalon "DE
 	# DIAMANTE", un caracter de mas), asi que se comprueba en vez de confiar en
@@ -884,11 +957,10 @@ func _run() -> void:
 		nombres.append(n)
 		if n.length() > nombre_mas_largo.length():
 			nombre_mas_largo = n
-	_check("los doce nombres de sobre caben a 28 en la columna (el mas largo: %s)"
+	_check("los doce nombres de sobre caben a 21 en la columna (el mas largo: %s)"
 			% nombre_mas_largo,
-		UIKit.row_size(nombres, g.PACK_NAME_BOX.x, 28) == 28)
-	# La columna tiene SCROLL: doce filas de 136 px son 1632 de lista en una
-	# ventana de 752. Lo que hay que comprobar es que la lista es mas alta que su
+		UIKit.row_size(nombres, g.PACK_NAME_BOX.x, 21) == 21)
+	# La columna tiene SCROLL: los tres catalogos no caben en la ventana. Lo que hay que comprobar es que la lista es mas alta que su
 	# ventana (si no, no habria nada que recorrer) y que las filas van una debajo
 	# de otra sin pisarse DENTRO de la lista: sin scroll el paso se comprimia a 62
 	# px para que cupieran las doce, y ese apinamiento es lo que se ha quitado.
@@ -1374,15 +1446,12 @@ func _run() -> void:
 	_check("el paquete no lleva barra de vida: lo dice el dibujo", barras == 0)
 	_check("el paquete se puede abrir", el.start_opening())
 	await _wait(0.5)
-	# El aro de espera tapaba el paquete. No es cuestion de darle el tamano justo:
-	# ui_timer_track es un disco con un agujero centrado en el mismo sitio que el
-	# dibujo del paquete, asi que puesto por delante su banda lo cruza de lado a
-	# lado mida lo que mida. El arreglo es el ORDEN, y es lo que se comprueba.
-	_check("el anillo de espera se dibuja detras del paquete",
-		el._ring.get_index() < el._art.get_index())
-	_check("el anillo es mas ancho que el dibujo del paquete",
-		el._ring.size.x > TableElement.ART_SIZE.x)
-	_check("el anillo avanza", el._ring.progress > 0.05)
+	# La espera se ve en una barra DEBAJO del paquete: el anillo de antes era mas
+	# grande que la caja y tapaba la mesa.
+	_check("la barra de la espera va por debajo del dibujo del paquete",
+		el._bar.position.y >= el._art.position.y + TableElement.ART_SIZE.y)
+	_check("y no es mas ancha que el", el._bar.size.x <= TableElement.ART_SIZE.x)
+	_check("la barra avanza", el._bar.progress > 0.05)
 	_check("sigue cargando", el.is_opening())
 	# Un clic es UN golpe: al terminar el ciclo la caja baja resistencia y vuelve
 	# a quedarse quieta esperando otro clic (no se abre sola de una tirada).

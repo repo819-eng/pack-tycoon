@@ -537,6 +537,35 @@ const KIND_BONUS_MAX := 0.25
 ## ganado: barrer dio 16,3 min con 50.000 y 22,0 con 120.000, y 80.000 es el que
 ## conserva el ritmo.
 const REBIRTH_REQUIRE := 80000
+
+## EL NIVEL DE UN SOBRE. Cuantos hay que abrir de un tipo, en total, para cada
+## nivel. Cada nivel hace que ese sobre pague un poco mas y saque mas botin raro:
+## abrir mucho de lo mismo tambien es una forma de mejorar.
+const PACK_LEVEL_OPENS := [5, 15, 30, 50, 80, 120, 170, 230, 300, 400]
+const PACK_LEVEL_VALUE := 0.05
+const PACK_LEVEL_LUCK := 0.03
+
+## LA PAPELERA. Lo que cuesta cada nivel y la parte del precio que devuelve al
+## tirar un sobre SIN ABRIR. Nunca llega a 1: devolver el precio entero haria
+## gratis equivocarse, y pasarse seria dinero infinito.
+const TRASH_COSTS := [1500, 6000, 25000, 100000, 400000]
+const TRASH_RATES := [0.25, 0.35, 0.45, 0.55, 0.65]
+
+
+static func pack_level(opened: int) -> int:
+	var level := 0
+	while level < PACK_LEVEL_OPENS.size() and opened >= PACK_LEVEL_OPENS[level]:
+		level += 1
+	return level
+
+
+## Cuanto llevas del nivel actual al siguiente, de 0 a 1 (1 si ya es el ultimo).
+static func pack_level_progress(opened: int) -> float:
+	var level := pack_level(opened)
+	if level >= PACK_LEVEL_OPENS.size():
+		return 1.0
+	var from: int = 0 if level == 0 else PACK_LEVEL_OPENS[level - 1]
+	return float(opened - from) / float(PACK_LEVEL_OPENS[level] - from)
 ## Cada cuanto DINERO EN EL CONTADOR sale UNA moneda de rebirth. Se cuenta lo que
 ## tengas EN EL MOMENTO de pulsar REBIRTH, no lo ganado en la partida: el cerdo
 ## se lleva el dinero que hay dentro, asi que gastarlo antes de reiniciar cuesta

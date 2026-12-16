@@ -10,6 +10,10 @@ extends Control
 const MENU_SCENE := preload("res://scenes/Menu.tscn")
 const GAME_SCENE := preload("res://scenes/Game.tscn")
 
+const TOAST_FONT := 28
+const TOAST_H := 56.0
+const TOAST_Y := 1016.0
+
 var _screen_host: Control
 var _veil_host: Control
 var _overlay_host: Control
@@ -31,9 +35,14 @@ func _ready() -> void:
 	_overlay_host = _host("Overlay")
 	_toast_host = _host("Toast")
 
-	_toast = UIKit.label("", 44, Palette.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 0)
-	_toast.size = Vector2(1920, 70)
-	_toast.position = Vector2(0, 150)
+	# El aviso va en una placa OPACA y al pie de la pantalla. Antes era texto suelto
+	# a media altura y caia encima de los titulos y los precios del panel abierto.
+	_toast = UIKit.label("", TOAST_FONT, Palette.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 0)
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = Palette.NIGHT_D
+	plate.border_color = Palette.GOLD_D
+	plate.set_border_width_all(4)
+	_toast.add_theme_stylebox_override("normal", plate)
 	_toast.modulate.a = 0.0
 	_toast_host.add_child(_toast)
 
@@ -135,8 +144,12 @@ func _on_notice(text: String, color: Color) -> void:
 	_toast.add_theme_color_override("font_color", color)
 	if _toast_tween != null and _toast_tween.is_valid():
 		_toast_tween.kill()
+	_toast.size = Vector2(UIKit.text_width(text, TOAST_FONT) + 64.0, TOAST_H)
+	_toast.position = Vector2(960.0 - _toast.size.x * 0.5, TOAST_Y + 24.0)
 	_toast.modulate.a = 0.0
 	_toast_tween = create_tween()
 	_toast_tween.tween_property(_toast, "modulate:a", 1.0, 0.12)
+	_toast_tween.parallel().tween_property(_toast, "position:y", TOAST_Y, 0.18) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_toast_tween.tween_interval(1.5)
 	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.5)

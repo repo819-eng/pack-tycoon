@@ -53,19 +53,21 @@ SCALE = 6
 TABLE_W, TABLE_H = 168, 94
 TABLE_SCALE = 8
 
-TABLE_TOP: RGB = (122, 74, 44)      # madera de la superficie, bajo la luz
-TABLE_BOT: RGB = (84, 48, 28)       # hacia el frente, que queda en sombra
-TABLE_SEAM: RGB = (52, 29, 17)      # junta entre tablones
-TABLE_RIM: RGB = (44, 25, 15)       # canto de la mesa
-TABLE_HI: RGB = (168, 104, 60)      # luz del canto de arriba
+TABLE_TOP: RGB = (156, 100, 58)      # madera de la superficie, bajo la luz
+TABLE_BOT: RGB = (116, 70, 42)       # hacia el frente, que queda en sombra
+TABLE_SEAM: RGB = (80, 46, 28)      # junta entre tablones
+TABLE_RIM: RGB = (64, 36, 24)       # canto de la mesa
+TABLE_HI: RGB = (206, 142, 84)      # luz del canto de arriba
 
-WALL_TOP: RGB = (78, 48, 36)
-WALL_BOT: RGB = (40, 24, 22)
-PLANK_SEAM: RGB = (26, 16, 15)
-FLOOR_TOP: RGB = (66, 40, 28)
-FLOOR_BOT: RGB = (32, 19, 15)
+# La trastienda es morada y azul: con las paredes, las baldas, la mesa y las cajas
+# de madera todo se fundia en el mismo marron.
+WALL_TOP: RGB = (66, 54, 98)
+WALL_BOT: RGB = (30, 24, 54)
+PLANK_SEAM: RGB = (20, 16, 38)
+FLOOR_TOP: RGB = (52, 42, 80)
+FLOOR_BOT: RGB = (24, 19, 42)
 LAMP_GLOW: RGB = (255, 198, 112)
-SHELF_WOOD: RGB = (74, 46, 34)
+SHELF_WOOD: RGB = (84, 66, 116)
 
 FLOOR_Y = 148
 SHELF_TOPS = (22, 54, 86, 118)
@@ -162,7 +164,7 @@ def fill_shelf(d: ImageDraw.ImageDraw, x0: int, x1: int, bottom: int,
         if kind == "box":
             w = rng.randint(13, 21)
             h = rng.randint(15, 27)
-            body = rng.choice([(122, 74, 44), (98, 58, 36), (140, 88, 50), (84, 50, 32)])
+            body = rng.choice([(150, 54, 60), (44, 104, 132), (140, 88, 50), (48, 116, 78)])
             item_box(d, x, bottom, w, h, body)
             x += w + rng.randint(1, 4)
         elif kind == "vinyl":

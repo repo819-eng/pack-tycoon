@@ -20,6 +20,7 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import colorsys
 import math
 import os
 import random
@@ -2160,6 +2161,25 @@ def draw_button_plate(s: Sprite, pressed: bool = False) -> None:
     # cuerpo de la chapa ya tiene su bisel; no hace falta nada mas.
 
 
+# Los colores de los iconos dibujados con _pixmap(), por letra.
+PIXMAP_COLORS = {
+    "W": WHITE, "C": CREAM, "D": CREAM_D, "H": GOLD_HI, "O": GOLD, "G": GOLD_D,
+    "L": WHITE, "M": STEEL, "S": STEEL_DD, "T": GREEN_L, "K": OUTLINE,
+}
+
+
+def _pixmap(s: Sprite, rows: Sequence[str]) -> None:
+    """Pinta un icono de 14x14 escrito letra a letra, con 1 px de margen.
+
+    A 16 px cada pixel cuenta: un icono se lee mejor colocandolos a mano que
+    sacandolos de arcos y lineas. El margen es para el contorno de render().
+    """
+    for y, row in enumerate(rows):
+        for x, letter in enumerate(row):
+            if letter != ".":
+                s.px(x + 1, y + 1, PIXMAP_COLORS[letter])
+
+
 def draw_icon_play(s: Sprite) -> None:
     """Triangulo de reproducir con bisel a lo largo de los dos bordes."""
     # el glifo deja aire alrededor para que encaje dentro del marco de la placa
@@ -2169,32 +2189,28 @@ def draw_icon_play(s: Sprite) -> None:
 
 
 def draw_icon_settings(s: Sprite) -> None:
-    """Engranaje de ocho dientes.
+    """Engranaje de acero con ocho dientes gruesos.
 
-    Se dibuja pixel a pixel con un perfil de radio que oscila con el angulo
-    (coseno de 8 lobulos): asi los dientes nacen del cuerpo y el resultado sale
-    limpio a esta resolucion, en vez de embotarse como al unir circulos y lineas.
+    De acero y no dorado: en la barra todo lo dorado es dinero o una accion del
+    juego, y los ajustes no son ninguna de las dos cosas. El anterior salia de una
+    formula y los dientes rectos eran de un pixel: se leia como un sol.
     """
-    cx = cy = 7.5
-    hueco, cuerpo, diente = 1.5, 2.8, 2.2
-
-    for y in range(s.h):
-        for x in range(s.w):
-            dx, dy = x + 0.5 - cx, y + 0.5 - cy
-            r = math.hypot(dx, dy)
-            if r < hueco:
-                continue
-            ang = math.atan2(dy, dx)
-            exterior = cuerpo + diente * (0.5 + 0.5 * math.cos(8 * ang))
-            if r > exterior:
-                continue
-            grados = math.degrees(ang) % 360
-            if 200 <= grados <= 250:
-                s.px(x, y, GOLD_HI)     # luz desde arriba-izquierda
-            elif 20 <= grados <= 70:
-                s.px(x, y, GOLD_D)      # sombra abajo-derecha
-            else:
-                s.px(x, y, GOLD)
+    _pixmap(s, (
+        ".....LMMS.....",
+        ".LL..MMMS..SS.",
+        ".LLLMMMMMMSSS.",
+        "..LMMMMMMMMS..",
+        "..MMMMMMMMMS..",
+        "LLMMM....MMSSS",
+        "LMMMM....MMMSS",
+        "LMMMM....MMMSS",
+        "LMMMM....MMSSS",
+        "..MMMMMMMMSS..",
+        "..MMMMMMMSSS..",
+        ".MMMMMMMSSSSS.",
+        ".MM..MSSS..SS.",
+        ".....MSSS.....",
+    ))
 
 
 # --------------------------------------------------------------------------- #
@@ -2427,16 +2443,20 @@ def draw_slot(s: Sprite) -> None:
         s.px(cx, cy, TRANSPARENT)
 
 
-def draw_button_small(s: Sprite, pressed: bool = False) -> None:
-    """Boton compacto para acciones dentro de un panel (comprar, equipar...)."""
+def draw_button_small(s: Sprite, pressed: bool = False,
+                      body: RGBA = BROWN, light: RGBA = BROWN_L) -> None:
+    """Boton compacto para acciones dentro de un panel (comprar, equipar...).
+
+    `body` es el color del cuerpo: cada puerta del juego tiene el suyo.
+    """
     w, h = s.w, s.h
     inset = 1 if pressed else 0
     s.rect(1, 1, w - 2, h - 2, GOLD_D if pressed else GOLD_L)
     s.rect(2, 2, w - 3, h - 3, GOLD_D)
-    s.rect(3, 3 + inset, w - 4, h - 4, BROWN_D)
-    s.rect(3, 3 + inset, w - 4, h - 5, BROWN)
+    s.rect(3, 3 + inset, w - 4, h - 4, shade(body, -0.45))
+    s.rect(3, 3 + inset, w - 4, h - 5, body)
     if not pressed:
-        s.rect(3, 3, w - 4, 3, BROWN_L)
+        s.rect(3, 3, w - 4, 3, light)
     for cx, cy in ((1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2)):
         s.px(cx, cy, TRANSPARENT)
 
@@ -2510,13 +2530,58 @@ def draw_icon_shop(s: Sprite) -> None:
 
 
 def draw_icon_sound(s: Sprite) -> None:
-    """Altavoz con ondas, para el ajuste de efectos de sonido."""
-    s.poly([(2, 6), (5, 6), (8, 3), (8, 12), (5, 9), (2, 9)], GOLD)
-    s.rect(2, 6, 5, 6, GOLD_HI)         # bisel del altavoz
-    s.rect(2, 9, 5, 9, GOLD_D)
-    s.rect(2, 6, 2, 9, GOLD_HI)
-    s.d.arc([8, 4, 12, 11], 300, 420, fill=GOLD_L, width=2)     # onda interior
-    s.d.arc([10, 3, 14, 12], 300, 420, fill=GOLD_D, width=2)    # onda exterior
+    """Altavoz con dos ondas, para el ajuste de efectos de sonido."""
+    _pixmap(s, (
+        "..............",
+        ".....OO.......",
+        "....OOG...G...",
+        "...OHOG.O..G..",
+        "OOOHHOG..O.G..",
+        "OHHHHOG..O..G.",
+        "OHHHHOG..O..G.",
+        "OHHHHOG..O..G.",
+        "OHHHOOG..O..G.",
+        "OOOOOOG..O.G..",
+        "...OOOG.O..G..",
+        "....OOG...G...",
+        ".....OG.......",
+        "..............",
+    ))
+
+
+def draw_icon_trash(s: Sprite, opened: bool) -> None:
+    """Papelera de chapa. Abierta es como se ve con un objeto encima."""
+    _pixmap(s, (
+        "..........MM..",
+        ".......LMMMMS.",
+        "...LMMMMMSSS..",
+        ".LMMSSSS......",
+        "..KKKKKKKKKK..",
+        "..KKKKKKKKKK..",
+        "..LMSTTTMMSS..",
+        "..LMSTMMTMSS..",
+        "..LMSMTTTMSS..",
+        "..LMSMMSMMSS..",
+        "..LMSMMSMMSS..",
+        "..LMSMMSMMSS..",
+        "..LMSMMSMMSS..",
+        "...MMMMMMSS...",
+    ) if opened else (
+        ".....MMMM.....",
+        ".LLMMMMMMMMSS.",
+        ".SSSSSSSSSSSS.",
+        "..LMSMMSMMSS..",
+        "..LMSMMSMMSS..",
+        "..LMSMMSMMSS..",
+        "..LMSTTTMMSS..",
+        "..LMSTMMTMSS..",
+        "..LMSMTTTMSS..",
+        "..LMSMMSMMSS..",
+        "..LMSMMSMMSS..",
+        "..LMSMMSMMSS..",
+        "..LMSMMSMMSS..",
+        "...MMMMMMSS...",
+    ))
 
 
 def draw_icon_music(s: Sprite) -> None:
@@ -2546,57 +2611,44 @@ def draw_icon_plus(s: Sprite) -> None:
 # aro de draw_panel) en vez de dibujar de cero, para que compartan silueta.
 # --------------------------------------------------------------------------- #
 
-def _repeat_badge(s: Sprite, cx: int, cy: int) -> None:
-    """Insignia de repeticion en una esquina: dos flechas circulares.
-
-    Sin chapa de fondo. La primera version llenaba un disco negro que tapaba el
-    objeto entero; no hace falta porque el contorno que anade render() ya separa
-    las flechas de lo que haya debajo, igual que separa cualquier otra pieza.
-
-    El centro se queda en cx=10: las puntas asoman 1 px fuera del arco y con 11
-    el extremo derecho se salia del lienzo de 16.
-    """
-    r = 3
-    box = (cx - r, cy - r, cx + r, cy + r)
-    s.arc(*box, 205, 335, fill=GOLD, width=1)
-    s.arc(*box, 25, 155, fill=GOLD, width=1)
-    s.poly([(cx + r - 1, cy - r), (cx + r + 1, cy - r), (cx + r, cy - r + 3)], GOLD_XL)
-    s.poly([(cx - r - 1, cy + r), (cx - r + 1, cy + r), (cx - r, cy - r + 3)], GOLD_XL)
-
-
 def draw_icon_auto_open(s: Sprite) -> None:
-    """Auto open: un sobre abierto del que asoma una carta."""
-    # ---- carta asomando por la abertura ----
-    s.rect(5, 4, 10, 9, CREAM)
-    s.rect(5, 4, 10, 4, WHITE)
-    s.rect(5, 6, 10, 6, CREAM_D)
-    s.px(7, 5, TEAL)
-    # ---- solapa levantada ----
-    s.poly([(2, 9), (5, 6), (11, 6), (12, 9)], BROWN_L)
-    s.line([(3, 8), (11, 8)], BROWN_D)
-    s.line([(2, 9), (12, 9)], GOLD_D)
-    # ---- cuerpo del sobre ----
-    s.poly([(2, 9), (12, 9), (11, 14), (3, 14)], BROWN)
-    s.poly([(2, 9), (12, 9), (12, 10), (2, 10)], BROWN_D)
-    s.poly([(3, 13), (11, 13), (11, 14), (3, 14)], BROWN_D)
-    s.line([(7, 10), (7, 13)], BROWN_D)
-    # ---- insignia de automatico, esquina superior derecha ----
-    _repeat_badge(s, 10, 4)
+    """Auto abrir: un sobre rasgado con su carta y el triangulo de "solo"."""
+    _pixmap(s, (
+        "..WWWWWWW.....",
+        "..WCCCCCD.....",
+        "..WCOHOCD.....",
+        "..WCHOOCD.....",
+        "O.O.O.O.O.....",
+        "OOOOOOOOG.....",
+        "OHOOOOOOG.....",
+        "OHOOOOOKT.....",
+        "OHOOOOOKTT....",
+        "OOOOOOOKTTT...",
+        "OOOOOOOKTTTT..",
+        "OOOOOOOKTTT...",
+        "GGGGGGGKTT....",
+        ".......KT.....",
+    ))
 
 
 def draw_icon_auto_buy(s: Sprite) -> None:
-    """Auto buy: la bolsa de la compra."""
-    # ---- asas ----
-    s.arc(4, 4, 10, 10, 180, 360, fill=GOLD_D, width=2)
-    s.arc(4, 4, 10, 10, 180, 360, fill=GOLD, width=1)
-    # ---- cuerpo de la bolsa ----
-    s.poly([(2, 8), (12, 8), (11, 14), (3, 14)], BROWN)
-    s.poly([(2, 8), (12, 8), (12, 9), (2, 9)], BROWN_L)
-    s.poly([(3, 13), (11, 13), (11, 14), (3, 14)], BROWN_D)
-    s.rect(2, 10, 12, 10, GOLD)                          # banda dorada
-    s.rect(2, 11, 12, 11, GOLD_D)
-    # ---- insignia de automatico, esquina superior derecha ----
-    _repeat_badge(s, 10, 4)
+    """Auto comprar: un carrito lleno y el triangulo de "solo"."""
+    _pixmap(s, (
+        "LM............",
+        ".MM...........",
+        "..MOOOOOOOOOO.",
+        "..MOHOHOHOHOG.",
+        "..MOOOOOOOOOG.",
+        "...MOOOOOOOG..",
+        "...MGGGGGGG...",
+        "...MMMMMKT....",
+        "...S....KTT...",
+        "...MMMMMKTTT..",
+        "........KTTTT.",
+        "...SS.SSKTTT..",
+        "...SS.SSKTT...",
+        "........KT....",
+    ))
 
 
 def draw_icon_achievement(s: Sprite) -> None:
@@ -3320,6 +3372,61 @@ for _familia, _escalones in PACK_TIERS.items():
             LOOT_ITEMS[f"{_familia}{_escalon}_d{_tramo}"] = _pack_damaged(
                 _cerrado, _tramo, _familia)
 
+# El color de cada familia de sobre, para que se distingan sin leer el nombre: casi
+# todo el catalogo era carton y naranja sobre una mesa de madera. Es (tono,
+# saturacion) y se aplica a la parte del dibujo que manda en cada escalon: el
+# carton en el basico, el dorado oscuro en ORO y lo negro en LUJO. Lo demas
+# (cintas, gemas, etiquetas) se queda como estaba.
+PACK_HUES: Dict[str, Tuple[float, float]] = {
+    "cards": (0.98, 0.72),          # rojo
+    "vinyls": (0.79, 0.55),         # morado
+    "sneakers": (0.56, 0.72),       # azul
+    "electronics": (0.40, 0.62),    # verde
+}
+
+
+def _pack_part(r: int, g: int, b: int) -> str:
+    """Que parte del sobre es un pixel: carton, dorado, negro u otra cosa."""
+    h, sat, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+    if v < 0.36 and 0.6 < h < 0.85:
+        return "negro"
+    if 0.01 < h < 0.14 and sat > 0.8:
+        return "dorado" if v > 0.75 else "dorado oscuro"
+    if 0.01 < h < 0.12 and sat > 0.3 and v < 0.75:
+        return "carton"
+    return ""
+
+
+def _recolored(base: Item, familia: str, escalon: int) -> Item:
+    """El mismo dibujo con el color de su familia."""
+    hue, sat = PACK_HUES[familia]
+    # Las zapatillas y la electronica basicas no tienen carton: son una caja
+    # crema con la tapa dorada y un aparato negro.
+    parte = {1: {"sneakers": "dorado", "electronics": "negro"}.get(familia, "carton"),
+             2: "dorado oscuro", 3: "negro"}[escalon]
+    luz = {"carton": 1.5, "negro": 2.6, "dorado": 0.95, "dorado oscuro": 1.0}
+
+    def draw(s: Sprite) -> None:
+        base(s)
+        px = s.img.load()
+        for y in range(s.h):
+            for x in range(s.w):
+                r, g, b, a = px[x, y]
+                pieza = _pack_part(r, g, b) if a else ""
+                if pieza != parte and not (parte == "dorado" and pieza in luz):
+                    continue
+                v = min(1.0, max(r, g, b) / 255 * luz[pieza])
+                px[x, y] = tuple(int(c * 255) for c in colorsys.hsv_to_rgb(hue, sat, v)) + (a,)
+    return draw
+
+
+for _familia in PACK_HUES:
+    for _escalon in (1, 2, 3):
+        _clave = _familia + ("" if _escalon == 1 else str(_escalon))
+        for _sufijo in ("", "_open", "_d1", "_d2", "_d3"):
+            LOOT_ITEMS[_clave + _sufijo] = _recolored(
+                LOOT_ITEMS[_clave + _sufijo], _familia, _escalon)
+
 # Los diecisiete objetos que tienen una variante por nota PSA. Se registro de la nota
 # 10 a la 1 para que la hoja de contactos se lea como una degradacion de izquierda
 # a derecha. El objeto base sin nota desaparece del catalogo: seria el mismo
@@ -3392,11 +3499,17 @@ UI_ITEMS: Dict[str, UiSpec] = {
     "cycle": UiSpec(32, 32, draw_skill_cycle, prefix="skill", scale=8),
 
     # --- kit de interfaz ---
-    "panel_shop": UiSpec(100, 60, partial(draw_panel, body=BROWN_D)),
+    "panel_shop": UiSpec(100, 60, partial(draw_panel, body=(40, 32, 66, 255))),
     "panel_settings": UiSpec(100, 60, partial(draw_panel, body=(34, 30, 48, 255))),
     "slot": UiSpec(16, 16, draw_slot),
     "button_small": UiSpec(20, 9, partial(draw_button_small, pressed=False)),
     "button_small_pressed": UiSpec(20, 9, partial(draw_button_small, pressed=True)),
+    "button_green": UiSpec(20, 9, partial(
+        draw_button_small, body=(34, 112, 62, 255), light=GREEN)),
+    "button_teal": UiSpec(20, 9, partial(
+        draw_button_small, body=(30, 96, 124, 255), light=(58, 140, 166, 255))),
+    "button_purple": UiSpec(20, 9, partial(
+        draw_button_small, body=(96, 52, 140, 255), light=(136, 86, 184, 255))),
     "button_close": UiSpec(16, 16, draw_button_close),
     "checkbox_on": UiSpec(10, 10, partial(draw_checkbox, checked=True)),
     "checkbox_off": UiSpec(10, 10, partial(draw_checkbox, checked=False)),
@@ -3406,6 +3519,8 @@ UI_ITEMS: Dict[str, UiSpec] = {
     "arrow_right": UiSpec(10, 10, partial(draw_arrow, direction="right")),
     "icon_shop": UiSpec(16, 16, draw_icon_shop),
     "icon_sound": UiSpec(16, 16, draw_icon_sound),
+    "icon_trash": UiSpec(16, 16, partial(draw_icon_trash, opened=False)),
+    "icon_trash_open": UiSpec(16, 16, partial(draw_icon_trash, opened=True)),
     "icon_music": UiSpec(16, 16, draw_icon_music),
     "icon_plus": UiSpec(16, 16, draw_icon_plus),
 
@@ -3973,7 +4088,7 @@ def main() -> None:
     print(f"\n{len(entries)} sprites escritos en {os.path.relpath(args.out, root)}/")
 
     # El indice: nombre corto -> ruta. El juego lo lee para no tener que saber
-    # en que carpeta vive cada cosa (ver scripts/sprites.gd).
+    # en que carpeta vive cada cosa (ver scripts/ui/sprites.gd).
     written = [output_path(k, n, r) for k, n, r in entries]
     write_index(os.path.join(args.out, "index.tsv"), written)
 

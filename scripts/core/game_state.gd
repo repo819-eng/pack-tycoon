@@ -91,6 +91,10 @@ var fullscreen: bool = false
 ## mide en el dinero que tienes (ver can_rebirth).
 var lifetime_earned: int = 0
 var packs_opened: int = 0
+## Cuantos sobres de cada tipo se han abierto en esta partida (id -> cuenta).
+var pack_opens: Dictionary = {}
+## El nivel de la papelera; 0 es que no se tiene.
+var trash_level: int = 0
 var items_found: int = 0
 var best_grade: int = 0
 
@@ -187,6 +191,56 @@ func pack_price(pack_id: String) -> int:
 		return base
 	var off := LootDB.pack_discount(items)
 	return maxi(1, roundi(float(base) * (1.0 - off)))
+
+
+## El nivel de un tipo de sobre, por los que has abierto en esta partida.
+func pack_level(pack_id: String) -> int:
+	return LootDB.pack_level(int(pack_opens.get(pack_id, 0)))
+
+
+## Apunta un sobre abierto. Devuelve true si con este ha subido de nivel.
+func register_opened(pack_id: String) -> bool:
+	var before := pack_level(pack_id)
+	pack_opens[pack_id] = int(pack_opens.get(pack_id, 0)) + 1
+	packs_opened += 1
+	_dirty = true
+	return pack_level(pack_id) > before
+
+
+## La suerte y el valor del botin de un sobre: los de la partida por los del nivel
+## de ese tipo.
+func pack_luck(pack_id: String) -> float:
+	return luck() * (1.0 + LootDB.PACK_LEVEL_LUCK * pack_level(pack_id))
+
+
+func pack_value_multiplier(pack_id: String) -> float:
+	return value_multiplier() * (1.0 + LootDB.PACK_LEVEL_VALUE * pack_level(pack_id))
+
+
+## La parte del precio que devuelve la papelera (0 si no se ha comprado).
+func trash_rate() -> float:
+	return 0.0 if trash_level <= 0 else float(LootDB.TRASH_RATES[trash_level - 1])
+
+
+## Lo que cuesta el siguiente nivel de la papelera, o -1 si ya es el ultimo.
+func trash_cost() -> int:
+	return -1 if trash_level >= LootDB.TRASH_COSTS.size() \
+			else int(LootDB.TRASH_COSTS[trash_level])
+
+
+func buy_trash() -> bool:
+	var cost := trash_cost()
+	if cost < 0 or not can_afford(cost):
+		return false
+	trash_level += 1
+	spend(cost)
+	items_changed.emit()
+	return true
+
+
+## Lo que da la papelera por un sobre sin abrir, al precio de ahora.
+func trash_refund(pack_id: String) -> int:
+	return int(float(pack_price(pack_id)) * trash_rate())
 
 
 ## ¿El sobre es gratuito? Los gratuitos se anuncian con GRATIS en la columna en
@@ -511,6 +565,9 @@ func do_rebirth() -> int:
 	inventory = []
 	locker = []
 	lifetime_earned = 0
+	# Los niveles de los sobres y la papelera son de la partida, como los items.
+	pack_opens = {}
+	trash_level = 0
 	# Lo que sobraba de un golpe era de la partida que se va: la nueva empieza sin
 	# nada en el aire.
 	carry_damage = 0.0
@@ -819,6 +876,8 @@ func hard_reset() -> void:
 	carry_damage = 0.0
 	lifetime_earned = 0
 	packs_opened = 0
+	pack_opens = {}
+	trash_level = 0
 	items_found = 0
 	best_grade = 0
 	_dirty = true
@@ -848,6 +907,8 @@ func to_dict() -> Dictionary:
 		"fullscreen": fullscreen,
 		"lifetime_earned": lifetime_earned,
 		"packs_opened": packs_opened,
+		"pack_opens": pack_opens,
+		"trash_level": trash_level,
 		"items_found": items_found,
 		"best_grade": best_grade,
 	}
@@ -926,6 +987,14 @@ func _apply(d: Dictionary) -> void:
 	fullscreen = bool(d.get("fullscreen", false))
 	lifetime_earned = int(d.get("lifetime_earned", 0))
 	packs_opened = int(d.get("packs_opened", 0))
+	# Solo los sobres que existen y sin negativos; un guardado de antes no trae
+	# ninguna de las dos claves y empieza de cero.
+	pack_opens = {}
+	var opens = d.get("pack_opens", {})
+	if typeof(opens) == TYPE_DICTIONARY:
+		for pack_id in _all_pack_ids():
+			pack_opens[pack_id] = maxi(0, int((opens as Dictionary).get(pack_id, 0)))
+	trash_level = clampi(int(d.get("trash_level", 0)), 0, LootDB.TRASH_COSTS.size())
 	items_found = int(d.get("items_found", 0))
 	best_grade = int(d.get("best_grade", 0))
 	# Y cada automatizacion se cae si no esta SU pieza: un guardado que venga con

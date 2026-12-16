@@ -241,6 +241,10 @@ func _run() -> void:
 	await _frames(3)
 
 	# Tienda
+	g._show_tab(g.Tab.ITEMS)
+	await _frames(4)
+	await _shot("04c_pestana_mejoras")
+	g._show_tab(g.Tab.PACKS)
 	g._open_shop()
 	await _frames(4)
 	await _shot("04_shop")
@@ -257,6 +261,9 @@ func _run() -> void:
 	g._shop._open_card(0)
 	await _frames(4)
 	await _shot("04b_ficha_item")
+	ShopPanel.buy(0)
+	await _wait(0.4)
+	await _shot("04d_aviso_compra")
 	g._shop._close_card()
 	Game.items = items_antes
 	await _frames(3)
